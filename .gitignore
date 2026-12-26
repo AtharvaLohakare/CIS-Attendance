@@ -13,3 +13,6 @@ backend/qr_codes/*
 
 # Environment files
 .env
+
+
+backend/.env

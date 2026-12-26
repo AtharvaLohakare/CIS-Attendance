@@ -8,9 +8,9 @@
 // API
 // =====================================================
 
-const API_URL =
-    "https://cis-attendance.onrender.com";
-
+// const API_URL =
+//     "https://cis-attendance.onrender.com";
+const API_URL = "http://127.0.0.1:8000";
 
 // =====================================================
 // LOGIN
