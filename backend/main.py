@@ -1,12 +1,16 @@
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Depends
+
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from pathlib import Path
+from sqlalchemy.orm import Session as DbSession
 
 from openpyxl import Workbook, load_workbook
-from openpyxl.utils.exceptions import InvalidFileException
 from openpyxl.utils import get_column_letter
+
+from database import get_db
+from models import User, Student, Session as MeetingSession, Attendance
 
 import qrcode
 import secrets
@@ -20,10 +24,7 @@ from datetime import datetime
 # APP
 # =========================================================
 
-app = FastAPI(
-    title="IEEE CIS Attendance System"
-)
-
+app = FastAPI(title="IEEE CIS Attendance System")
 
 app.add_middleware(
     CORSMiddleware,
@@ -39,18 +40,10 @@ app.add_middleware(
 # =========================================================
 
 BASE_DIR = Path(__file__).resolve().parent
-
-# Main/master Excel file
-EXCEL_FILE = BASE_DIR / "attendance.xlsx"
-
-# Permanent QR codes
 QR_FOLDER = BASE_DIR / "qr_codes"
-
-QR_FOLDER.mkdir(exist_ok=True)
-
-# Separate Excel files for every meeting
 DATA_FOLDER = BASE_DIR / "data"
 
+QR_FOLDER.mkdir(exist_ok=True)
 DATA_FOLDER.mkdir(exist_ok=True)
 
 
@@ -59,17 +52,10 @@ DATA_FOLDER.mkdir(exist_ok=True)
 # =========================================================
 
 def hash_password(password: str):
-
-    return hashlib.sha256(
-        password.encode()
-    ).hexdigest()
+    return hashlib.sha256(password.encode()).hexdigest()
 
 
-def verify_password(
-    password: str,
-    password_hash: str
-):
-
+def verify_password(password: str, password_hash: str):
     return hash_password(password) == password_hash
 
 
@@ -78,18 +64,8 @@ def verify_password(
 # =========================================================
 
 def safe_filename(name: str):
-
-    name = re.sub(
-        r'[<>:"/\\|?*]+',
-        "_",
-        str(name)
-    )
-
-    name = re.sub(
-        r"\s+",
-        "_",
-        name.strip()
-    )
+    name = re.sub(r'[<>:"/\\|?*]+', "_", str(name))
+    name = re.sub(r"\s+", "_", name.strip())
 
     if not name:
         name = "Meeting"
@@ -101,37 +77,43 @@ def safe_filename(name: str):
 # SESSION EXCEL PATH
 # =========================================================
 
-def session_excel_path(
-    session_id: str,
-    event: str
-):
-
-    filename = (
-        f"{safe_filename(event)}_"
-        f"{session_id}.xlsx"
-    )
-
+def session_excel_path(session_id: str, event: str):
+    filename = f"{safe_filename(event)}_{session_id}.xlsx"
     return DATA_FOLDER / filename
 
 
 # =========================================================
-# CREATE INDIVIDUAL SESSION EXCEL
+# EXCEL REPORT HELPERS
 # =========================================================
 
-def create_session_excel(
-    session_id: str,
-    event: str
-):
+def save_session_excel(workbook, path):
+    for sheet in workbook.worksheets:
+        for column_cells in sheet.columns:
+            max_length = 0
 
-    path = session_excel_path(
-        session_id,
-        event
-    )
+            for cell in column_cells:
+                try:
+                    max_length = max(max_length, len(str(cell.value)))
+                except Exception:
+                    pass
+
+            column_letter = get_column_letter(
+                column_cells[0].column
+            )
+
+            sheet.column_dimensions[column_letter].width = min(
+                max(max_length + 2, 12),
+                40
+            )
+
+    workbook.save(path)
+
+
+def create_session_excel(session_id: str, event: str):
+    path = session_excel_path(session_id, event)
 
     workbook = Workbook()
-
     sheet = workbook.active
-
     sheet.title = "Attendance"
 
     sheet.append([
@@ -146,510 +128,90 @@ def create_session_excel(
         "Status"
     ])
 
-    save_session_excel(
-        workbook,
-        path
-    )
-
+    save_session_excel(workbook, path)
     workbook.close()
 
 
-# =========================================================
-# SAVE SESSION EXCEL WITH COLUMN WIDTH
-# =========================================================
-
-def save_session_excel(
-    workbook,
-    path
-):
-
-    for sheet in workbook.worksheets:
-
-        for column_cells in sheet.columns:
-
-            max_length = 0
-
-            for cell in column_cells:
-
-                try:
-
-                    length = len(
-                        str(cell.value)
-                    )
-
-                    if length > max_length:
-
-                        max_length = length
-
-                except Exception:
-
-                    pass
-
-            column_letter = get_column_letter(
-                column_cells[0].column
-            )
-
-            sheet.column_dimensions[
-                column_letter
-            ].width = min(
-                max(max_length + 2, 12),
-                40
-            )
-
-    workbook.save(path)
-
-
-# =========================================================
-# APPEND ATTENDANCE TO SESSION EXCEL
-# =========================================================
-
-def append_to_session_excel(
-    session_id: str,
-    event: str,
-    student: dict,
-    now: datetime
-):
-
+def generate_session_excel(db: DbSession, session):
     path = session_excel_path(
-        session_id,
-        event
+        session.session_id,
+        session.event
     )
-
-    # Create if missing
-    if not path.exists():
-
-        create_session_excel(
-            session_id,
-            event
-        )
-
-
-    workbook = load_workbook(
-        path
-    )
-
-    sheet = workbook[
-        "Attendance"
-    ]
-
-
-    # Sr. No.
-    sr_no = sheet.max_row
-
-
-    sheet.append([
-
-        sr_no,
-
-        student.get(
-            "name",
-            ""
-        ),
-
-        student.get(
-            "branch",
-            ""
-        ),
-
-        student.get(
-            "section",
-            ""
-        ),
-
-        student.get(
-            "roll_no",
-            ""
-        ),
-
-        student.get(
-            "email",
-            ""
-        ),
-
-        now.strftime(
-            "%Y-%m-%d"
-        ),
-
-        now.strftime(
-            "%H:%M:%S"
-        ),
-
-        "Present"
-
-    ])
-
-
-    save_session_excel(
-        workbook,
-        path
-    )
-
-    workbook.close()
-
-
-# =========================================================
-# EXCEL CREATION
-# =========================================================
-
-def create_excel():
 
     workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Attendance"
 
-
-    # =====================================================
-    # USERS
-    # =====================================================
-
-    users = workbook.active
-
-    users.title = "Users"
-
-    users.append([
-        "User ID",
+    sheet.append([
+        "Sr. No.",
         "Name",
-        "Email",
-        "Password Hash",
-        "Role",
-        "Active",
-        "Created Date"
-    ])
-
-
-    # =====================================================
-    # STUDENTS
-    # =====================================================
-
-    students = workbook.create_sheet(
-        "Students"
-    )
-
-    students.append([
-        "Student ID",
-        "Name",
-        "Roll No.",
-        "Section",
         "Branch",
-        "Email",
-        "Password Hash",
-        "QR Token",
-        "Registered Date"
-    ])
-
-
-    # =====================================================
-    # SESSIONS
-    # =====================================================
-
-    sessions = workbook.create_sheet(
-        "Sessions"
-    )
-
-    sessions.append([
-        "Session ID",
-        "Event",
-        "Date",
-        "Start Time",
-        "Created By"
-    ])
-
-
-    # =====================================================
-    # ATTENDANCE
-    # =====================================================
-
-    attendance = workbook.create_sheet(
-        "Attendance"
-    )
-
-    attendance.append([
-        "Session ID",
-        "Event",
-        "Student ID",
-        "Name",
-        "Roll No.",
         "Section",
-        "Branch",
+        "Roll No.",
         "Email",
         "Date",
         "Time",
         "Status"
     ])
 
-
-    # =====================================================
-    # DEFAULT HEAD
-    # =====================================================
-
-    users.append([
-
-        "HEAD001",
-
-        "IEEE CIS Head",
-
-        "head@ieeecis.com",
-
-        hash_password(
-            "ieeecis123"
-        ),
-
-        "HEAD",
-
-        "YES",
-
-        datetime.now().strftime(
-            "%Y-%m-%d"
-        )
-
-    ])
-
-
-    workbook.save(
-        EXCEL_FILE
+    records = (
+        db.query(Attendance)
+        .filter(Attendance.session_id == session.session_id)
+        .all()
     )
 
-# Create required files/folders when backend starts
-QR_FOLDER.mkdir(exist_ok=True)
-DATA_FOLDER.mkdir(exist_ok=True)
+    for index, record in enumerate(records, start=1):
+        sheet.append([
+            index,
+            record.name or "",
+            record.branch or "",
+            record.section or "",
+            record.roll_no or "",
+            record.email or "",
+            record.date or "",
+            record.time or "",
+            record.status or ""
+        ])
 
-if not EXCEL_FILE.exists():
-    create_excel()
-    print("attendance.xlsx created successfully!")
-# =========================================================
-# GET WORKBOOK
-# =========================================================
+    save_session_excel(workbook, path)
+    workbook.close()
 
-def get_workbook():
-
-    if not EXCEL_FILE.exists():
-
-        create_excel()
-
-
-    try:
-
-        workbook = load_workbook(
-            EXCEL_FILE
-        )
-
-
-        required_sheets = [
-
-            "Users",
-
-            "Students",
-
-            "Sessions",
-
-            "Attendance"
-
-        ]
-
-
-        for sheet in required_sheets:
-
-            if sheet not in workbook.sheetnames:
-
-                workbook.close()
-
-                create_excel()
-
-                return load_workbook(
-                    EXCEL_FILE
-                )
-
-
-        return workbook
-
-
-    except (
-        InvalidFileException,
-        OSError,
-        ValueError,
-        KeyError
-    ):
-
-        backup_name = (
-            BASE_DIR /
-            f"attendance_corrupt_"
-            f"{datetime.now().strftime('%Y%m%d%H%M%S')}.xlsx"
-        )
-
-
-        try:
-
-            EXCEL_FILE.rename(
-                backup_name
-            )
-
-        except Exception:
-
-            pass
-
-
-        create_excel()
-
-        return load_workbook(
-            EXCEL_FILE
-        )
+    return path
 
 
 # =========================================================
-# MODELS
+# REQUEST MODELS
 # =========================================================
 
 class LoginRequest(BaseModel):
-
     user_id: str
-
     password: str
 
 
 class StudentCreate(BaseModel):
-
     student_id: str
-
     name: str
-
     roll_no: str = ""
-
     section: str = ""
-
     branch: str = ""
-
     email: str = ""
-
     password: str
 
 
 class SessionCreatorCreate(BaseModel):
-
     user_id: str
-
     name: str
-
     email: str
-
     password: str
 
 
 class SessionCreate(BaseModel):
-
     event: str
 
 
 class AttendanceRequest(BaseModel):
-
     session_id: str
-
     qr_token: str
-
-
-# =========================================================
-# FIND USER
-# =========================================================
-
-def find_user(
-    workbook,
-    user_id
-):
-
-    sheet = workbook[
-        "Users"
-    ]
-
-
-    for row in sheet.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[0]) == str(user_id):
-
-            return {
-
-                "user_id": row[0],
-
-                "name": row[1],
-
-                "email": row[2],
-
-                "password_hash": row[3],
-
-                "role": row[4],
-
-                "active": row[5]
-
-            }
-
-
-    return None
-
-
-# =========================================================
-# AUTHENTICATION
-# =========================================================
-
-def authenticate_user(
-    user_id,
-    password
-):
-
-    workbook = get_workbook()
-
-    user = find_user(
-        workbook,
-        user_id
-    )
-
-    workbook.close()
-
-
-    if not user:
-
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid User ID or Password"
-        )
-
-
-    if user["active"] != "YES":
-
-        raise HTTPException(
-            status_code=403,
-            detail="This account is inactive"
-        )
-
-
-    if not verify_password(
-        password,
-        user["password_hash"]
-    ):
-
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid User ID or Password"
-        )
-
-
-    token = secrets.token_urlsafe(
-        32
-    )
-
-
-    return {
-
-        "token": token,
-
-        "user_id":
-            user["user_id"],
-
-        "name":
-            user["name"],
-
-        "role":
-            user["role"]
-
-    }
 
 
 # =========================================================
@@ -660,49 +222,77 @@ ACTIVE_TOKENS = {}
 
 
 # =========================================================
+# FIND USER
+# =========================================================
+
+def find_user(db: DbSession, user_id):
+    return (
+        db.query(User)
+        .filter(User.user_id == str(user_id))
+        .first()
+    )
+
+
+# =========================================================
+# AUTHENTICATION
+# =========================================================
+
+def authenticate_user(db: DbSession, user_id, password):
+    user = find_user(db, user_id)
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid User ID or Password"
+        )
+
+    if user.active != "YES":
+        raise HTTPException(
+            status_code=403,
+            detail="This account is inactive"
+        )
+
+    if not verify_password(password, user.password_hash):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid User ID or Password"
+        )
+
+    token = secrets.token_urlsafe(32)
+
+    return {
+        "token": token,
+        "user_id": user.user_id,
+        "name": user.name,
+        "role": user.role
+    }
+
+
+# =========================================================
 # GET CURRENT USER
 # =========================================================
 
-def get_current_user(
-    authorization: str | None
-):
-
+def get_current_user(authorization: str | None):
     if not authorization:
-
         raise HTTPException(
             status_code=401,
             detail="Login required"
         )
 
-
-    if not authorization.startswith(
-        "Bearer "
-    ):
-
+    if not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
             detail="Invalid authorization"
         )
 
-
-    token = authorization.replace(
-        "Bearer ",
-        ""
-    )
-
-
-    user = ACTIVE_TOKENS.get(
-        token
-    )
-
+    token = authorization.replace("Bearer ", "", 1)
+    user = ACTIVE_TOKENS.get(token)
 
     if not user:
-
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired login"
         )
-
 
     return user
 
@@ -712,31 +302,18 @@ def get_current_user(
 # =========================================================
 
 @app.post("/login")
-def login(
-    data: LoginRequest
-):
-
+def login(data: LoginRequest, db: DbSession = Depends(get_db)):
     result = authenticate_user(
+        db,
         data.user_id,
         data.password
     )
 
-
-    ACTIVE_TOKENS[
-        result["token"]
-    ] = {
-
-        "user_id":
-            result["user_id"],
-
-        "name":
-            result["name"],
-
-        "role":
-            result["role"]
-
+    ACTIVE_TOKENS[result["token"]] = {
+        "user_id": result["user_id"],
+        "name": result["name"],
+        "role": result["role"]
     }
-
 
     return result
 
@@ -749,271 +326,137 @@ def login(
 def logout(
     authorization: str | None = Header(None)
 ):
-
     if authorization:
+        token = authorization.replace("Bearer ", "", 1)
+        ACTIVE_TOKENS.pop(token, None)
 
-        token = authorization.replace(
-            "Bearer ",
-            ""
-        )
-
-        ACTIVE_TOKENS.pop(
-            token,
-            None
-        )
-
-
-    return {
-        "message":
-            "Logged out successfully"
-    }
+    return {"message": "Logged out successfully"}
 
 
 # =========================================================
-# REGISTER STUDENT
-# HEAD ONLY
+# REGISTER STUDENT - HEAD ONLY
 # =========================================================
 
 @app.post("/students")
 def register_student(
     data: StudentCreate,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-
-    current_user = get_current_user(
-        authorization
-    )
-
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "HEAD":
-
         raise HTTPException(
             status_code=403,
             detail="Only Head can register students"
         )
 
-
-    workbook = get_workbook()
-
-    students = workbook[
-        "Students"
-    ]
-
-    users = workbook[
-        "Users"
-    ]
-
-
     student_id = data.student_id.strip()
 
-
     if not student_id:
-
-        workbook.close()
-
         raise HTTPException(
             status_code=400,
             detail="Student ID is required"
         )
 
+    existing_student = (
+        db.query(Student)
+        .filter(Student.student_id == student_id)
+        .first()
+    )
 
-    # Check existing student
+    if existing_student:
+        raise HTTPException(
+            status_code=400,
+            detail="Student ID already exists"
+        )
 
-    for row in students.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[0]) == student_id:
-
-            workbook.close()
-
-            raise HTTPException(
-                status_code=400,
-                detail="Student ID already exists"
-            )
-
-
-    # Check existing user
-
-    if find_user(
-        workbook,
-        student_id
-    ):
-
-        workbook.close()
-
+    if find_user(db, student_id):
         raise HTTPException(
             status_code=400,
             detail="User ID already exists"
         )
 
+    password_hash = hash_password(data.password)
+    qr_token = secrets.token_urlsafe(24)
+    today = datetime.now().strftime("%Y-%m-%d")
 
-    qr_token = secrets.token_urlsafe(
-        24
+    student = Student(
+        student_id=student_id,
+        name=data.name,
+        roll_no=data.roll_no,
+        section=data.section,
+        branch=data.branch,
+        email=data.email,
+        password_hash=password_hash,
+        qr_token=qr_token,
+        registered_date=today
     )
 
-
-    today = datetime.now().strftime(
-        "%Y-%m-%d"
+    user = User(
+        user_id=student_id,
+        name=data.name,
+        email=data.email,
+        password_hash=password_hash,
+        role="STUDENT",
+        active="YES",
+        created_date=today
     )
 
+    try:
+        db.add(student)
+        db.add(user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not register student"
+        )
 
-    students.append([
-
-        student_id,
-
-        data.name,
-
-        data.roll_no,
-
-        data.section,
-
-        data.branch,
-
-        data.email,
-
-        hash_password(
-            data.password
-        ),
-
-        qr_token,
-
-        today
-
-    ])
-
-
-    users.append([
-
-        student_id,
-
-        data.name,
-
-        data.email,
-
-        hash_password(
-            data.password
-        ),
-
-        "STUDENT",
-
-        "YES",
-
-        today
-
-    ])
-
-
-    workbook.save(
-        EXCEL_FILE
-    )
-
-    workbook.close()
-
-
-    # Permanent QR
-
-    qr = qrcode.make(
-        qr_token
-    )
-
-
-    qr_path = (
-        QR_FOLDER /
-        f"{student_id}.png"
-    )
-
-
-    qr.save(
-        qr_path
-    )
-
+    qr = qrcode.make(qr_token)
+    qr_path = QR_FOLDER / f"{student_id}.png"
+    qr.save(qr_path)
 
     return {
-
-        "message":
-            "Student registered successfully",
-
-        "student_id":
-            student_id,
-
-        "qr_token":
-            qr_token,
-
-        "qr_url":
-            f"/qr/{student_id}"
-
+        "message": "Student registered successfully",
+        "student_id": student_id,
+        "qr_token": qr_token,
+        "qr_url": f"/qr/{student_id}"
     }
 
 
 # =========================================================
-# GET STUDENTS
-# HEAD ONLY
+# GET STUDENTS - HEAD ONLY
 # =========================================================
 
 @app.get("/students")
 def get_students(
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-
-    current_user = get_current_user(
-        authorization
-    )
-
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "HEAD":
-
         raise HTTPException(
             status_code=403,
             detail="Only Head can view all students"
         )
 
+    students = db.query(Student).all()
 
-    workbook = get_workbook()
-
-    sheet = workbook[
-        "Students"
+    return [
+        {
+            "student_id": student.student_id,
+            "name": student.name,
+            "roll_no": student.roll_no,
+            "section": student.section,
+            "branch": student.branch,
+            "email": student.email,
+            "registered_date": student.registered_date
+        }
+        for student in students
     ]
-
-
-    result = []
-
-
-    for row in sheet.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        result.append({
-
-            "student_id":
-                row[0],
-
-            "name":
-                row[1],
-
-            "roll_no":
-                row[2],
-
-            "section":
-                row[3],
-
-            "branch":
-                row[4],
-
-            "email":
-                row[5],
-
-            "registered_date":
-                row[8]
-
-        })
-
-
-    workbook.close()
-
-    return result
 
 
 # =========================================================
@@ -1021,23 +464,14 @@ def get_students(
 # =========================================================
 
 @app.get("/qr/{student_id}")
-def get_qr(
-    student_id: str
-):
-
-    qr_path = (
-        QR_FOLDER /
-        f"{student_id}.png"
-    )
-
+def get_qr(student_id: str):
+    qr_path = QR_FOLDER / f"{student_id}.png"
 
     if not qr_path.exists():
-
         raise HTTPException(
             status_code=404,
             detail="QR code not found"
         )
-
 
     return FileResponse(
         qr_path,
@@ -1046,109 +480,64 @@ def get_qr(
 
 
 # =========================================================
-# CREATE SESSION
-# HEAD + SESSION CREATOR
+# CREATE SESSION - HEAD + SESSION CREATOR
 # =========================================================
 
 @app.post("/sessions")
 def create_session(
     data: SessionCreate,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
+    current_user = get_current_user(authorization)
 
-    current_user = get_current_user(
-        authorization
-    )
-
-
-    if current_user["role"] not in [
-        "HEAD",
-        "SESSION_CREATOR"
-    ]:
-
+    if current_user["role"] not in ["HEAD", "SESSION_CREATOR"]:
         raise HTTPException(
             status_code=403,
             detail="You do not have permission to create a session"
         )
 
-
     event = data.event.strip()
 
-
     if not event:
-
         raise HTTPException(
             status_code=400,
             detail="Meeting name is required"
         )
 
-
-    workbook = get_workbook()
-
-    sheet = workbook[
-        "Sessions"
-    ]
-
-
     now = datetime.now()
-
 
     session_id = (
         "S-"
-        + now.strftime(
-            "%Y%m%d%H%M%S"
-        )
+        + now.strftime("%Y%m%d%H%M%S")
         + "-"
-        + secrets.token_hex(
-            3
-        ).upper()
+        + secrets.token_hex(3).upper()
     )
 
-
-    sheet.append([
-
-        session_id,
-
-        event,
-
-        now.strftime(
-            "%Y-%m-%d"
-        ),
-
-        now.strftime(
-            "%H:%M:%S"
-        ),
-
-        current_user["user_id"]
-
-    ])
-
-
-    workbook.save(
-        EXCEL_FILE
+    session = MeetingSession(
+        session_id=session_id,
+        event=event,
+        date=now.strftime("%Y-%m-%d"),
+        start_time=now.strftime("%H:%M:%S"),
+        created_by=current_user["user_id"]
     )
 
-    workbook.close()
+    try:
+        db.add(session)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create session"
+        )
 
-
-    # Create separate Excel for this meeting
-    create_session_excel(
-        session_id,
-        event
-    )
-
+    create_session_excel(session_id, event)
 
     return {
-
-        "message":
-            "Session created successfully",
-
-        "session_id":
-            session_id,
-
-        "event":
-            event
-
+        "message": "Session created successfully",
+        "session_id": session_id,
+        "event": event
     }
 
 
@@ -1158,77 +547,36 @@ def create_session(
 
 @app.get("/sessions")
 def get_sessions(
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
+    current_user = get_current_user(authorization)
 
-    current_user = get_current_user(
-        authorization
-    )
-
-
-    if current_user["role"] not in [
-        "HEAD",
-        "SESSION_CREATOR"
-    ]:
-
+    if current_user["role"] not in ["HEAD", "SESSION_CREATOR"]:
         raise HTTPException(
             status_code=403,
             detail="You do not have permission to view sessions"
         )
 
+    query = db.query(MeetingSession)
 
-    workbook = get_workbook()
+    if current_user["role"] == "SESSION_CREATOR":
+        query = query.filter(
+            MeetingSession.created_by == current_user["user_id"]
+        )
 
-    sheet = workbook[
-        "Sessions"
+    sessions = query.all()
+
+    return [
+        {
+            "session_id": session.session_id,
+            "event": session.event,
+            "date": session.date,
+            "start_time": session.start_time,
+            "created_by": session.created_by
+        }
+        for session in sessions
     ]
-
-
-    result = []
-
-
-    for row in sheet.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        # Session Creator sees only sessions
-        # created by themselves
-
-        if (
-            current_user["role"]
-            == "SESSION_CREATOR"
-            and
-            str(row[4])
-            != str(current_user["user_id"])
-        ):
-
-            continue
-
-
-        result.append({
-
-            "session_id":
-                row[0],
-
-            "event":
-                row[1],
-
-            "date":
-                row[2],
-
-            "start_time":
-                row[3],
-
-            "created_by":
-                row[4]
-
-        })
-
-
-    workbook.close()
-
-    return result
 
 
 # =========================================================
@@ -1238,267 +586,105 @@ def get_sessions(
 @app.post("/attendance")
 def mark_attendance(
     data: AttendanceRequest,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
+    current_user = get_current_user(authorization)
 
-    current_user = get_current_user(
-        authorization
-    )
-
-
-    if current_user["role"] not in [
-        "HEAD",
-        "SESSION_CREATOR"
-    ]:
-
+    if current_user["role"] not in ["HEAD", "SESSION_CREATOR"]:
         raise HTTPException(
             status_code=403,
             detail="Only authorized attendance staff can scan QR codes"
         )
 
-
-    workbook = get_workbook()
-
-
-    # =====================================================
-    # FIND SESSION
-    # =====================================================
-
-    sessions = workbook[
-        "Sessions"
-    ]
-
-    session = None
-
-
-    for row in sessions.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[0]) == str(
-            data.session_id
-        ):
-
-            session = {
-
-                "session_id":
-                    row[0],
-
-                "event":
-                    row[1],
-
-                "date":
-                    row[2],
-
-                "start_time":
-                    row[3],
-
-                "created_by":
-                    row[4]
-
-            }
-
-            break
-
+    session = (
+        db.query(MeetingSession)
+        .filter(MeetingSession.session_id == data.session_id)
+        .first()
+    )
 
     if not session:
-
-        workbook.close()
-
         raise HTTPException(
             status_code=404,
             detail="Session not found"
         )
 
-
-    # Session Creator can scan
-    # only their own session
-
     if (
-        current_user["role"]
-        == "SESSION_CREATOR"
-        and
-        str(session["created_by"])
-        != str(current_user["user_id"])
+        current_user["role"] == "SESSION_CREATOR"
+        and str(session.created_by) != str(current_user["user_id"])
     ):
-
-        workbook.close()
-
         raise HTTPException(
             status_code=403,
             detail="You can only scan attendance for your own session"
         )
 
-
-    # =====================================================
-    # FIND STUDENT USING QR TOKEN
-    # =====================================================
-
-    students = workbook[
-        "Students"
-    ]
-
-    student = None
-
-
-    for row in students.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        # QR Token is column 8
-        if str(row[7]) == str(
-            data.qr_token
-        ):
-
-            student = {
-
-                "student_id":
-                    row[0],
-
-                "name":
-                    row[1],
-
-                "roll_no":
-                    row[2],
-
-                "section":
-                    row[3],
-
-                "branch":
-                    row[4],
-
-                "email":
-                    row[5]
-
-            }
-
-            break
-
+    student = (
+        db.query(Student)
+        .filter(Student.qr_token == data.qr_token)
+        .first()
+    )
 
     if not student:
-
-        workbook.close()
-
         raise HTTPException(
             status_code=404,
             detail="Invalid student QR code"
         )
 
+    duplicate = (
+        db.query(Attendance)
+        .filter(
+            Attendance.session_id == data.session_id,
+            Attendance.student_id == student.student_id
+        )
+        .first()
+    )
 
-    # =====================================================
-    # DUPLICATE CHECK
-    # =====================================================
-
-    attendance = workbook[
-        "Attendance"
-    ]
-
-
-    for row in attendance.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if (
-            str(row[0])
-            == str(data.session_id)
-            and
-            str(row[2])
-            == str(student["student_id"])
-        ):
-
-            workbook.close()
-
-            raise HTTPException(
-                status_code=400,
-                detail="Student already marked present"
-            )
-
-
-    # =====================================================
-    # MARK ATTENDANCE IN MASTER EXCEL
-    # =====================================================
+    if duplicate:
+        raise HTTPException(
+            status_code=400,
+            detail="Student already marked present"
+        )
 
     now = datetime.now()
 
-
-    attendance.append([
-
-        data.session_id,
-
-        session["event"],
-
-        student["student_id"],
-
-        student["name"],
-
-        student["roll_no"],
-
-        student["section"],
-
-        student["branch"],
-
-        student["email"],
-
-        now.strftime(
-            "%Y-%m-%d"
-        ),
-
-        now.strftime(
-            "%H:%M:%S"
-        ),
-
-        "Present"
-
-    ])
-
-
-    workbook.save(
-        EXCEL_FILE
+    record = Attendance(
+        session_id=session.session_id,
+        event=session.event,
+        student_id=student.student_id,
+        name=student.name,
+        roll_no=student.roll_no,
+        section=student.section,
+        branch=student.branch,
+        email=student.email,
+        date=now.strftime("%Y-%m-%d"),
+        time=now.strftime("%H:%M:%S"),
+        status="Present"
     )
 
-    workbook.close()
+    try:
+        db.add(record)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not mark attendance"
+        )
 
-
-    # =====================================================
-    # ALSO SAVE INTO THIS MEETING'S EXCEL
-    # =====================================================
-
-    append_to_session_excel(
-
-        session["session_id"],
-
-        session["event"],
-
-        student,
-
-        now
-
-    )
-
+    # Keep the separate per-session Excel report feature.
+    generate_session_excel(db, session)
 
     return {
-
-        "message":
-            "Attendance marked successfully",
-
-        "student_id":
-            student["student_id"],
-
-        "name":
-            student["name"],
-
-        "status":
-            "Present",
-
-        "time":
-            now.strftime(
-                "%H:%M:%S"
-            )
-
+        "message": "Attendance marked successfully",
+        "student_id": student.student_id,
+        "name": student.name,
+        "status": "Present",
+        "time": now.strftime("%H:%M:%S")
     }
+
+
+
+
 
 
 # =========================================================
@@ -1508,181 +694,70 @@ def mark_attendance(
 @app.get("/attendance/{session_id}")
 def get_attendance(
     session_id: str,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
+    current_user = get_current_user(authorization)
 
-    current_user = get_current_user(
-        authorization
-    )
-
-
-    if current_user["role"] not in [
-        "HEAD",
-        "SESSION_CREATOR"
-    ]:
-
+    if current_user["role"] not in ["HEAD", "SESSION_CREATOR"]:
         raise HTTPException(
             status_code=403,
             detail="You do not have permission to view this report"
         )
 
-
-    workbook = get_workbook()
-
-
-    # =====================================================
-    # FIND SESSION
-    # =====================================================
-
-    sessions = workbook[
-        "Sessions"
-    ]
-
-    session = None
-
-
-    for row in sessions.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[0]) == str(
-            session_id
-        ):
-
-            session = {
-
-                "session_id":
-                    row[0],
-
-                "event":
-                    row[1],
-
-                "created_by":
-                    row[4]
-
-            }
-
-            break
-
+    session = (
+        db.query(MeetingSession)
+        .filter(MeetingSession.session_id == session_id)
+        .first()
+    )
 
     if not session:
-
-        workbook.close()
-
         raise HTTPException(
             status_code=404,
             detail="Session not found"
         )
 
-
-    # Session Creator can view
-    # only own session
-
     if (
-        current_user["role"]
-        == "SESSION_CREATOR"
-        and
-        str(session["created_by"])
-        != str(current_user["user_id"])
+        current_user["role"] == "SESSION_CREATOR"
+        and str(session.created_by) != str(current_user["user_id"])
     ):
-
-        workbook.close()
-
         raise HTTPException(
             status_code=403,
             detail="You can only view your own session"
         )
 
+    total_students = db.query(Student).count()
 
-    students = workbook[
-        "Students"
-    ]
-
-    attendance = workbook[
-        "Attendance"
-    ]
-
-
-    total_students = max(
-        students.max_row - 1,
-        0
+    records = (
+        db.query(Attendance)
+        .filter(Attendance.session_id == session_id)
+        .all()
     )
 
+    attendance_records = [
+        {
+            "student_id": record.student_id,
+            "name": record.name,
+            "roll_no": record.roll_no,
+            "section": record.section,
+            "branch": record.branch,
+            "email": record.email,
+            "date": record.date,
+            "time": record.time,
+            "status": record.status
+        }
+        for record in records
+    ]
 
-    records = []
-
-
-    for row in attendance.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[0]) == str(
-            session_id
-        ):
-
-            records.append({
-
-                "student_id":
-                    row[2],
-
-                "name":
-                    row[3],
-
-                "roll_no":
-                    row[4],
-
-                "section":
-                    row[5],
-
-                "branch":
-                    row[6],
-
-                "email":
-                    row[7],
-
-                "date":
-                    row[8],
-
-                "time":
-                    row[9],
-
-                "status":
-                    row[10]
-
-            })
-
-
-    present = len(records)
-
-
-    workbook.close()
-
+    present = len(attendance_records)
 
     return {
-
-        "session_id":
-            session_id,
-
-        "event":
-            session["event"],
-
-        "total_students":
-            total_students,
-
-        "present":
-            present,
-
-        "absent":
-            max(
-                total_students - present,
-                0
-            ),
-
-        "attendance":
-            records
-
+        "session_id": session_id,
+        "event": session.event,
+        "total_students": total_students,
+        "present": present,
+        "absent": max(total_students - present, 0),
+        "attendance": attendance_records
     }
 
 
@@ -1693,312 +768,108 @@ def get_attendance(
 @app.get("/download/{session_id}")
 def download_session_excel(
     session_id: str,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
+    current_user = get_current_user(authorization)
 
-    current_user = get_current_user(
-        authorization
-    )
-
-
-    if current_user["role"] not in [
-        "HEAD",
-        "SESSION_CREATOR"
-    ]:
-
+    if current_user["role"] not in ["HEAD", "SESSION_CREATOR"]:
         raise HTTPException(
             status_code=403,
             detail="You do not have permission to download reports"
         )
 
-
-    workbook = get_workbook()
-
-    sessions = workbook[
-        "Sessions"
-    ]
-
-    session = None
-
-
-    for row in sessions.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[0]) == str(
-            session_id
-        ):
-
-            session = {
-
-                "session_id":
-                    row[0],
-
-                "event":
-                    row[1],
-
-                "created_by":
-                    row[4]
-
-            }
-
-            break
-
+    session = (
+        db.query(MeetingSession)
+        .filter(MeetingSession.session_id == session_id)
+        .first()
+    )
 
     if not session:
-
-        workbook.close()
-
         raise HTTPException(
             status_code=404,
             detail="Session not found"
         )
 
-
-    # Session Creator can download
-    # only own session
-
     if (
-        current_user["role"]
-        == "SESSION_CREATOR"
-        and
-        str(session["created_by"])
-        != str(current_user["user_id"])
+        current_user["role"] == "SESSION_CREATOR"
+        and str(session.created_by) != str(current_user["user_id"])
     ):
-
-        workbook.close()
-
         raise HTTPException(
             status_code=403,
             detail="You can only download your own session"
         )
 
+    path = generate_session_excel(db, session)
 
-    workbook.close()
-
-
-    path = session_excel_path(
-
-        session["session_id"],
-
-        session["event"]
-
-    )
-
-
-    # Create if somehow missing
-
-    if not path.exists():
-
-        create_session_excel(
-
-            session["session_id"],
-
-            session["event"]
-
-        )
-
-
-    download_name = (
-        f"{safe_filename(session['event'])}.xlsx"
-    )
-
+    download_name = f"{safe_filename(session.event)}.xlsx"
 
     return FileResponse(
-
         path,
-
         filename=download_name,
-
-        media_type=
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
 
 
 # =========================================================
-# DELETE SESSION
-# HEAD ONLY
+# DELETE SESSION - HEAD ONLY
 # =========================================================
 
 @app.delete("/sessions/{session_id}")
 def delete_session(
     session_id: str,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-
-    current_user = get_current_user(
-        authorization
-    )
-
-
-    # ONLY HEAD CAN DELETE
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "HEAD":
-
         raise HTTPException(
             status_code=403,
             detail="Only Head can delete a meeting"
         )
 
-
-    workbook = get_workbook()
-
-
-    sessions = workbook[
-        "Sessions"
-    ]
-
-
-    session = None
-
-
-    # =====================================================
-    # FIND SESSION
-    # =====================================================
-
-    for row in sessions.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[0]) == str(
-            session_id
-        ):
-
-            session = {
-
-                "session_id":
-                    row[0],
-
-                "event":
-                    row[1]
-
-            }
-
-            break
-
+    session = (
+        db.query(MeetingSession)
+        .filter(MeetingSession.session_id == session_id)
+        .first()
+    )
 
     if not session:
-
-        workbook.close()
-
         raise HTTPException(
             status_code=404,
             detail="Session not found"
         )
 
-
-    # =====================================================
-    # DELETE SESSION ROW
-    # =====================================================
-
-    delete_row_number = None
-
-
-    for row_number in range(
-        2,
-        sessions.max_row + 1
-    ):
-
-        if str(
-            sessions.cell(
-                row_number,
-                1
-            ).value
-        ) == str(session_id):
-
-            delete_row_number = row_number
-
-            break
-
-
-    if delete_row_number:
-
-        sessions.delete_rows(
-            delete_row_number,
-            1
-        )
-
-
-    # =====================================================
-    # DELETE ATTENDANCE RECORDS
-    # =====================================================
-
-    attendance = workbook[
-        "Attendance"
-    ]
-
-
-    rows_to_delete = []
-
-
-    for row_number in range(
-        2,
-        attendance.max_row + 1
-    ):
-
-        if str(
-            attendance.cell(
-                row_number,
-                1
-            ).value
-        ) == str(session_id):
-
-            rows_to_delete.append(
-                row_number
-            )
-
-
-    for row_number in reversed(
-        rows_to_delete
-    ):
-
-        attendance.delete_rows(
-            row_number,
-            1
-        )
-
-
-    workbook.save(
-        EXCEL_FILE
-    )
-
-    workbook.close()
-
-
-    # =====================================================
-    # DELETE SESSION EXCEL FILE
-    # =====================================================
-
     session_file = session_excel_path(
-
-        session["session_id"],
-
-        session["event"]
-
+        session.session_id,
+        session.event
     )
 
+    try:
+        db.query(Attendance).filter(
+            Attendance.session_id == session_id
+        ).delete(synchronize_session=False)
+
+        db.delete(session)
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not delete meeting"
+        )
 
     if session_file.exists():
-
         try:
-
             session_file.unlink()
-
-        except Exception:
-
+        except OSError:
             pass
 
-
     return {
-
         "success": True,
-
-        "message":
-            "Meeting and attendance data deleted successfully"
-
+        "message": "Meeting and attendance data deleted successfully"
     }
 
 
@@ -2009,147 +880,90 @@ def delete_session(
 @app.post("/session-creators")
 def create_session_creator(
     data: SessionCreatorCreate,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-
-    current_user = get_current_user(
-        authorization
-    )
-
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "HEAD":
-
         raise HTTPException(
             status_code=403,
             detail="Only Head can give session creation access"
         )
 
+    user_id = data.user_id.strip()
 
-    workbook = get_workbook()
+    if not user_id:
+        raise HTTPException(
+            status_code=400,
+            detail="User ID is required"
+        )
 
-
-    if find_user(
-        workbook,
-        data.user_id
-    ):
-
-        workbook.close()
-
+    if find_user(db, user_id):
         raise HTTPException(
             status_code=400,
             detail="User ID already exists"
         )
 
-
-    users = workbook[
-        "Users"
-    ]
-
-
-    users.append([
-
-        data.user_id,
-
-        data.name,
-
-        data.email,
-
-        hash_password(
-            data.password
-        ),
-
-        "SESSION_CREATOR",
-
-        "YES",
-
-        datetime.now().strftime(
-            "%Y-%m-%d"
-        )
-
-    ])
-
-
-    workbook.save(
-        EXCEL_FILE
+    user = User(
+        user_id=user_id,
+        name=data.name,
+        email=data.email,
+        password_hash=hash_password(data.password),
+        role="SESSION_CREATOR",
+        active="YES",
+        created_date=datetime.now().strftime("%Y-%m-%d")
     )
 
-    workbook.close()
-
+    try:
+        db.add(user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create Session Creator account"
+        )
 
     return {
-
-        "message":
-            "Session Creator account created",
-
-        "user_id":
-            data.user_id,
-
-        "role":
-            "SESSION_CREATOR"
-
+        "message": "Session Creator account created",
+        "user_id": user_id,
+        "role": "SESSION_CREATOR"
     }
 
 
 # =========================================================
-# VIEW SESSION CREATORS
-# HEAD ONLY
+# VIEW SESSION CREATORS - HEAD ONLY
 # =========================================================
 
 @app.get("/session-creators")
 def get_session_creators(
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-
-    current_user = get_current_user(
-        authorization
-    )
-
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "HEAD":
-
         raise HTTPException(
             status_code=403,
             detail="Only Head can view session creators"
         )
 
+    users = (
+        db.query(User)
+        .filter(User.role == "SESSION_CREATOR")
+        .all()
+    )
 
-    workbook = get_workbook()
-
-    users = workbook[
-        "Users"
+    return [
+        {
+            "user_id": user.user_id,
+            "name": user.name,
+            "email": user.email,
+            "active": user.active
+        }
+        for user in users
     ]
-
-
-    result = []
-
-
-    for row in users.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if row[4] == "SESSION_CREATOR":
-
-            result.append({
-
-                "user_id":
-                    row[0],
-
-                "name":
-                    row[1],
-
-                "email":
-                    row[2],
-
-                "active":
-                    row[5]
-
-            })
-
-
-    workbook.close()
-
-    return result
 
 
 # =========================================================
@@ -2159,112 +973,66 @@ def get_session_creators(
 @app.delete("/session-creators/{user_id}")
 def disable_session_creator(
     user_id: str,
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-
-    current_user = get_current_user(
-        authorization
-    )
-
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "HEAD":
-
         raise HTTPException(
             status_code=403,
             detail="Only Head can remove access"
         )
 
+    user = find_user(db, user_id)
 
-    workbook = get_workbook()
-
-    users = workbook[
-        "Users"
-    ]
-
-
-    found = False
-
-
-    for row in users.iter_rows(
-        min_row=2
-    ):
-
-        if row[0].value == user_id:
-
-            if row[4].value != "SESSION_CREATOR":
-
-                workbook.close()
-
-                raise HTTPException(
-                    status_code=400,
-                    detail="This is not a Session Creator account"
-                )
-
-
-            row[5].value = "NO"
-
-            found = True
-
-            break
-
-
-    if not found:
-
-        workbook.close()
-
+    if not user:
         raise HTTPException(
             status_code=404,
             detail="Session Creator not found"
         )
 
-
-    workbook.save(
-        EXCEL_FILE
-    )
-
-    workbook.close()
-
-
-    # Remove active login tokens
-    tokens_to_remove = []
-
-    for token, user in ACTIVE_TOKENS.items():
-
-        if str(
-            user["user_id"]
-        ) == str(user_id):
-
-            tokens_to_remove.append(
-                token
-            )
-
-
-    for token in tokens_to_remove:
-
-        ACTIVE_TOKENS.pop(
-            token,
-            None
+    if user.role != "SESSION_CREATOR":
+        raise HTTPException(
+            status_code=400,
+            detail="This is not a Session Creator account"
         )
 
+    user.active = "NO"
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not remove Session Creator access"
+        )
+
+    tokens_to_remove = [
+        token
+        for token, active_user in ACTIVE_TOKENS.items()
+        if str(active_user["user_id"]) == str(user_id)
+    ]
+
+    for token in tokens_to_remove:
+        ACTIVE_TOKENS.pop(token, None)
 
     return {
-
-        "message":
-            "Session creation access removed"
-
+        "message": "Session creation access removed"
     }
 
 
 # =========================================================
 # STUDENT OWN PROFILE
 # =========================================================
+
 @app.get("/my-profile")
 def my_profile(
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-    current_user = get_current_user(
-        authorization
-    )
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "STUDENT":
         raise HTTPException(
@@ -2272,31 +1040,11 @@ def my_profile(
             detail="Student access only"
         )
 
-    workbook = get_workbook()
-
-    students = workbook["Students"]
-
-    student = None
-
-    for row in students.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-        if str(row[0]) == str(
-            current_user["user_id"]
-        ):
-            student = {
-                "student_id": row[0],
-                "name": row[1],
-                "roll_no": row[2],
-                "section": row[3],
-                "branch": row[4],
-                "email": row[5],
-                "registered_date": row[8]
-            }
-            break
-
-    workbook.close()
+    student = (
+        db.query(Student)
+        .filter(Student.student_id == current_user["user_id"])
+        .first()
+    )
 
     if not student:
         raise HTTPException(
@@ -2304,19 +1052,26 @@ def my_profile(
             detail="Student profile not found"
         )
 
-    return student
+    return {
+        "student_id": student.student_id,
+        "name": student.name,
+        "roll_no": student.roll_no,
+        "section": student.section,
+        "branch": student.branch,
+        "email": student.email,
+        "registered_date": student.registered_date
+    }
 
 
 # =========================================================
 # STUDENT OWN QR CODE
 # =========================================================
+
 @app.get("/my-qr")
 def my_qr(
     authorization: str | None = Header(None)
 ):
-    current_user = get_current_user(
-        authorization
-    )
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "STUDENT":
         raise HTTPException(
@@ -2325,11 +1080,7 @@ def my_qr(
         )
 
     student_id = current_user["user_id"]
-
-    qr_path = (
-        QR_FOLDER /
-        f"{student_id}.png"
-    )
+    qr_path = QR_FOLDER / f"{student_id}.png"
 
     if not qr_path.exists():
         raise HTTPException(
@@ -2341,85 +1092,46 @@ def my_qr(
         qr_path,
         media_type="image/png"
     )
+
+
 # =========================================================
 # STUDENT OWN ATTENDANCE
 # =========================================================
 
 @app.get("/my-attendance")
 def my_attendance(
-    authorization: str | None = Header(None)
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
 ):
-
-    current_user = get_current_user(
-        authorization
-    )
-
+    current_user = get_current_user(authorization)
 
     if current_user["role"] != "STUDENT":
-
         raise HTTPException(
             status_code=403,
             detail="Student access only"
         )
 
+    records = (
+        db.query(Attendance)
+        .filter(Attendance.student_id == current_user["user_id"])
+        .all()
+    )
 
-    workbook = get_workbook()
-
-    attendance = workbook[
-        "Attendance"
+    return [
+        {
+            "session_id": record.session_id,
+            "event": record.event,
+            "name": record.name,
+            "roll_no": record.roll_no,
+            "section": record.section,
+            "branch": record.branch,
+            "email": record.email,
+            "date": record.date,
+            "time": record.time,
+            "status": record.status
+        }
+        for record in records
     ]
-
-
-    records = []
-
-
-    for row in attendance.iter_rows(
-        min_row=2,
-        values_only=True
-    ):
-
-        if str(row[2]) == str(
-            current_user["user_id"]
-        ):
-
-            records.append({
-
-                "session_id":
-                    row[0],
-
-                "event":
-                    row[1],
-
-                "name":
-                    row[3],
-
-                "roll_no":
-                    row[4],
-
-                "section":
-                    row[5],
-
-                "branch":
-                    row[6],
-
-                "email":
-                    row[7],
-
-                "date":
-                    row[8],
-
-                "time":
-                    row[9],
-
-                "status":
-                    row[10]
-
-            })
-
-
-    workbook.close()
-
-    return records
 
 
 # =========================================================
@@ -2428,10 +1140,8 @@ def my_attendance(
 
 @app.get("/health")
 def health():
-
     return {
-        "status":
-            "running"
+        "status": "running"
     }
 
 
@@ -2441,10 +1151,6 @@ def health():
 
 @app.get("/")
 def home():
-
     return {
-
-        "message":
-            "IEEE CIS Attendance System API is running"
-
+        "message": "IEEE CIS Attendance System API is running"
     }
