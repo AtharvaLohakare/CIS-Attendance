@@ -524,182 +524,115 @@ async function createSession() {
 // LOAD SESSIONS
 // =========================================================
 
+
 async function loadSessions() {
 
     try {
 
-        const response =
-            await fetch(
-                `${API_URL}/sessions`,
-                {
-
-                    headers: {
-
-                        "Authorization":
-                            `Bearer ${TOKEN}`
-
-                    }
-
+        const response = await fetch(
+            `${API_URL}/sessions`,
+            {
+                headers: {
+                    "Authorization": `Bearer ${TOKEN}`
                 }
-            );
+            }
+        );
 
-
-        const data =
-            await response.json();
-
+        const data = await response.json();
 
         if (!response.ok) {
-
             throw new Error(
-                data.detail ||
-                "Could not load sessions."
+                data.detail || "Could not load sessions."
             );
-
         }
 
-
-        const container =
-            document.getElementById(
-                "sessions"
-            );
-
+        const container = document.getElementById("sessions");
 
         if (!data.length) {
-
-            container.innerHTML =
-                "<p>No sessions found.</p>";
-
+            container.innerHTML = "<p>No sessions found.</p>";
             return;
-
         }
 
+        container.innerHTML = data.map(session => `
 
-        container.innerHTML =
+            <div class="attendance-row"
+                style="
+                    margin-top:10px;
+                    padding:15px;
+                    border:1px solid #ddd;
+                    border-radius:8px;
+                "
+            >
 
-            data.map(
-                session => `
+                <div>
+                    <strong>${escapeHtml(session.event)}</strong>
 
-                <div
-                    class="attendance-row"
-                    style="
-                        margin-top:10px;
-                        padding:15px;
-                        border:1px solid #ddd;
-                        border-radius:8px;
-                    "
-                >
+                    <br><br>
 
-                    <div>
+                    Session ID:
+                    ${escapeHtml(session.session_id)}
 
-                        <strong>
-                            ${escapeHtml(
-                                session.event
-                            )}
-                        </strong>
+                    <br>
 
-                        <br>
+                    Date:
+                    ${escapeHtml(session.date)}
 
-                        Session ID:
-                        ${escapeHtml(
-                            session.session_id
-                        )}
+                    <br>
 
-                        <br>
+                    Start Time:
+                    ${escapeHtml(session.start_time)}
 
-                        Date:
-                        ${escapeHtml(
-                            session.date
-                        )}
+                    <br>
 
-                        <br>
+                    Created By:
+                    ${escapeHtml(session.created_by)}
+                </div>
 
-                        Start Time:
-                        ${escapeHtml(
-                            session.start_time
-                        )}
+                <div style="margin-top:10px;">
 
-                        <br>
-
-                        Created By:
-                        ${escapeHtml(
-                            session.created_by
-                        )}
-
-                    </div>
-
-
-                    <div
-                        style="
-                            margin-top:10px;
-                        "
+                    <button
+                        onclick="viewAttendance('${escapeJs(session.session_id)}')"
                     >
+                        Open Session
+                    </button>
 
+                    <button
+                        onclick="openSessionScanner('${escapeJs(session.session_id)}', '${escapeJs(session.event)}')"
+                        style="margin-left:8px;"
+                    >
+                        Open Scanner
+                    </button>
+
+                    ${
+                        ROLE === "HEAD"
+                        ?
+                        `
                         <button
-                            onclick="
-                                viewAttendance(
-                                    '${session.session_id}'
-                                )
-                            "
+                            onclick="deleteSession('${escapeJs(session.session_id)}', '${escapeJs(session.event)}')"
+                            style="margin-left:8px;"
                         >
-                            Open Session
+                            Delete Meeting
                         </button>
-
-
-                        ${
-                            ROLE === "HEAD"
-
-                            ?
-
-                            `
-                            <button
-    onclick="
-        viewAttendance(
-            '${session.session_id}'
-        )
-    "
->
-    Open Session
-</button>
-
-<button
-    onclick="
-        openSessionScanner(
-            '${escapeJs(session.session_id)}',
-            '${escapeJs(session.event)}'
-        )
-    "
-    style="margin-left:8px;"
->
-    Open Scanner
-</button>
-                            `
-
-                            :
-
-                            ""
-                        }
-
-                    </div>
+                        `
+                        :
+                        ""
+                    }
 
                 </div>
 
-            `
-            ).join("");
+            </div>
 
+        `).join("");
 
     } catch (error) {
 
-        document.getElementById(
-            "sessions"
-        ).innerHTML =
-
-            `<div class="error">
-                ${error.message}
-            </div>`;
+        document.getElementById("sessions").innerHTML =
+            `<div class="error">${error.message}</div>`;
 
     }
 
 }
+
 
 
 // =========================================================
