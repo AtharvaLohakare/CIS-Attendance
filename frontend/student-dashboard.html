@@ -334,25 +334,31 @@
      NAVBAR
 ===================================================== -->
 
-    <nav class="navbar">
+   <div id="navbar-container"></div>
 
-        <div class="logo">
-            IEEE CIS Attendance
-        </div>
+<script>
+fetch("navbar.html")
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Navbar could not load");
+        }
+        return response.text();
+    })
+    .then(html => {
+        document.getElementById("navbar-container").innerHTML = html;
 
-        <div class="nav-right">
+        const scripts = document
+            .getElementById("navbar-container")
+            .querySelectorAll("script");
 
-            <span id="navStudentName" class="student-name">
-                Student
-            </span>
-
-            <button id="logoutBtn" class="logout-btn">
-                Logout
-            </button>
-
-        </div>
-
-    </nav>
+        scripts.forEach(oldScript => {
+            const newScript = document.createElement("script");
+            newScript.textContent = oldScript.textContent;
+            oldScript.replaceWith(newScript);
+        });
+    })
+    .catch(error => console.error(error));
+</script>
 
 
     <!-- =====================================================

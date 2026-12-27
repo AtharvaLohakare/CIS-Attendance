@@ -23,23 +23,31 @@
 
 <body>
 
-<nav class="navbar">
+<div id="navbar-container"></div>
 
-    <h2>IEEE CIS</h2>
+<script>
+fetch("navbar.html")
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Navbar could not load");
+        }
+        return response.text();
+    })
+    .then(html => {
+        document.getElementById("navbar-container").innerHTML = html;
 
-    <div>
+        const scripts = document
+            .getElementById("navbar-container")
+            .querySelectorAll("script");
 
-        <a href="dashboard.html">
-            Dashboard
-        </a>
-
-        <a href="#" onclick="logout()">
-            Logout
-        </a>
-
-    </div>
-
-</nav>
+        scripts.forEach(oldScript => {
+            const newScript = document.createElement("script");
+            newScript.textContent = oldScript.textContent;
+            oldScript.replaceWith(newScript);
+        });
+    })
+    .catch(error => console.error(error));
+</script>
 
 
 <div class="container">

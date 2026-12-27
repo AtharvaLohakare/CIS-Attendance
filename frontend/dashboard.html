@@ -19,45 +19,31 @@
 
 <body>
 
+<div id="navbar-container"></div>
 
-<nav class="navbar">
+<script>
+fetch("navbar.html")
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Navbar could not load");
+        }
+        return response.text();
+    })
+    .then(html => {
+        document.getElementById("navbar-container").innerHTML = html;
 
-    <h2>IEEE CIS</h2>
+        const scripts = document
+            .getElementById("navbar-container")
+            .querySelectorAll("script");
 
-    <div>
-
-        <a href="dashboard.html">
-            Dashboard
-        </a>
-
-        <a
-            id="registerLink"
-            href="admin.html"
-        >
-            Register Student
-        </a>
-
-        <a
-            id="studentsLink"
-            href="students.html"
-        >
-            Students
-        </a>
-
-        <a href="scanner.html">
-            Scan QR
-        </a>
-
-        <a
-            href="#"
-            onclick="logout()"
-        >
-            Logout
-        </a>
-
-    </div>
-
-</nav>
+        scripts.forEach(oldScript => {
+            const newScript = document.createElement("script");
+            newScript.textContent = oldScript.textContent;
+            oldScript.replaceWith(newScript);
+        });
+    })
+    .catch(error => console.error(error));
+</script>
 
 
 <div class="container">

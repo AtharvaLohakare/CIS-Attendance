@@ -5,8 +5,8 @@ __pycache__/
 venv/
 
 # Excel data
-backend/attendance.xlsx
-backend/data/*.xlsx
+# backend/attendance.xlsx
+# backend/data/*.xlsx
 
 # Generated QR codes
 backend/qr_codes/*
