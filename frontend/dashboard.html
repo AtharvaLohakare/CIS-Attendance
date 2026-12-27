@@ -652,20 +652,26 @@ async function loadSessions() {
 
                             `
                             <button
-                                onclick="
-                                    deleteSession(
-                                        '${session.session_id}',
-                                        '${escapeJs(
-                                            session.event
-                                        )}'
-                                    )
-                                "
-                                style="
-                                    margin-left:8px;
-                                "
-                            >
-                                Delete Meeting
-                            </button>
+    onclick="
+        viewAttendance(
+            '${session.session_id}'
+        )
+    "
+>
+    Open Session
+</button>
+
+<button
+    onclick="
+        openSessionScanner(
+            '${escapeJs(session.session_id)}',
+            '${escapeJs(session.event)}'
+        )
+    "
+    style="margin-left:8px;"
+>
+    Open Scanner
+</button>
                             `
 
                             :
@@ -692,6 +698,29 @@ async function loadSessions() {
             </div>`;
 
     }
+
+}
+
+
+// =========================================================
+// OPEN SCANNER FOR SELECTED SESSION
+// =========================================================
+
+function openSessionScanner(sessionId, eventName) {
+
+    // Save the selected session
+    sessionStorage.setItem(
+        "sessionId",
+        sessionId
+    );
+
+    sessionStorage.setItem(
+        "sessionEvent",
+        eventName
+    );
+
+    // Open scanner
+    window.location.href = "scanner.html";
 
 }
 
