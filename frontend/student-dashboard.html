@@ -11,7 +11,6 @@
     <link rel="stylesheet" href="style.css">
 
     <style>
-
         body {
             margin: 0;
             font-family: Arial, sans-serif;
@@ -324,7 +323,6 @@
             }
 
         }
-
     </style>
 
 </head>
@@ -332,241 +330,211 @@
 <body>
 
 
-<!-- =====================================================
+    <!-- =====================================================
      NAVBAR
 ===================================================== -->
 
-<nav class="navbar">
+    <nav class="navbar">
 
-    <div class="logo">
-        IEEE CIS Attendance
-    </div>
+        <div class="logo">
+            IEEE CIS Attendance
+        </div>
 
-    <div class="nav-right">
+        <div class="nav-right">
 
-        <span
-            id="navStudentName"
-            class="student-name"
-        >
-            Student
-        </span>
+            <span id="navStudentName" class="student-name">
+                Student
+            </span>
 
-        <button
-            id="logoutBtn"
-            class="logout-btn"
-        >
-            Logout
-        </button>
-
-    </div>
-
-</nav>
-
-
-<!-- =====================================================
-     MAIN CONTAINER
-===================================================== -->
-
-<div class="container">
-
-
-    <!-- =================================================
-         WELCOME
-    ================================================== -->
-
-    <div class="welcome">
-
-        <h1>
-            Student Dashboard
-        </h1>
-
-        <p id="welcomeText">
-            Welcome!
-        </p>
-
-    </div>
-
-
-    <!-- =================================================
-         PROFILE + QR
-    ================================================== -->
-
-    <div class="grid">
-
-
-        <!-- =============================================
-             PROFILE CARD
-        ============================================== -->
-
-        <div class="card">
-
-            <h2>
-                👤 My Profile
-            </h2>
-
-            <div id="profileContainer">
-
-                <div class="loading">
-                    Loading profile...
-                </div>
-
-            </div>
+            <button id="logoutBtn" class="logout-btn">
+                Logout
+            </button>
 
         </div>
 
+    </nav>
 
-        <!-- =============================================
-             QR CARD
-        ============================================== -->
 
-        <div class="card qr-card">
+    <!-- =====================================================
+     MAIN CONTAINER
+===================================================== -->
 
-            <h2>
-                📱 My Permanent QR
-            </h2>
+    <div class="container">
 
-            <div
-                id="qrLoading"
-                class="loading"
-            >
-                Loading QR code...
-            </div>
 
-            <div
-                id="qrError"
-                class="error"
-                style="display:none;"
-            ></div>
+        <!-- =================================================
+         WELCOME
+    ================================================== -->
 
-            <div
-                id="qrContainer"
-                class="qr-container"
-                style="display:none;"
-            >
+        <div class="welcome">
 
-                <img
-                    id="studentQR"
-                    alt="Student Permanent QR Code"
-                >
+            <h1>
+                Student Dashboard
+            </h1>
 
-            </div>
-
-            <p class="qr-note">
-
-                This QR code is permanently assigned
-                to you.
-
-                <br>
-
-                The same QR is used for every meeting.
-
+            <p id="welcomeText">
+                Welcome!
             </p>
 
         </div>
 
 
-        <!-- =============================================
-             ATTENDANCE CARD
+        <!-- =================================================
+         PROFILE + QR
+    ================================================== -->
+
+        <div class="grid">
+
+
+            <!-- =============================================
+             PROFILE CARD
         ============================================== -->
 
-        <div class="card attendance-card">
+            <div class="card">
 
-            <h2>
-                📊 My Attendance
-            </h2>
+                <h2>
+                    👤 My Profile
+                </h2>
 
+                <div id="profileContainer">
 
-            <!-- Summary -->
-
-            <div
-                id="attendanceSummary"
-                class="attendance-summary"
-            >
-
-                <div class="summary-box">
-
-                    <span
-                        id="totalMeetings"
-                        class="summary-number"
-                    >
-                        0
-                    </span>
-
-                    <span class="summary-label">
-                        Meetings Attended
-                    </span>
-
-                </div>
-
-
-                <div class="summary-box">
-
-                    <span
-                        id="presentCount"
-                        class="summary-number"
-                    >
-                        0
-                    </span>
-
-                    <span class="summary-label">
-                        Present
-                    </span>
+                    <div class="loading">
+                        Loading profile...
+                    </div>
 
                 </div>
 
             </div>
 
 
-            <!-- Attendance Table -->
+            <!-- =============================================
+             QR CARD
+        ============================================== -->
 
-            <div class="table-container">
+            <div class="card qr-card">
 
-                <table>
+                <h2>
+                    📱 My Permanent QR
+                </h2>
 
-                    <thead>
+                <div id="qrLoading" class="loading">
+                    Loading QR code...
+                </div>
 
-                        <tr>
+                <div id="qrError" class="error" style="display:none;"></div>
 
-                            <th>
-                                Sr. No.
-                            </th>
+                <div id="qrContainer" class="qr-container" style="display:none;">
 
-                            <th>
-                                Event
-                            </th>
+                    <img id="studentQR" alt="Student Permanent QR Code">
 
-                            <th>
-                                Date
-                            </th>
+                </div>
 
-                            <th>
-                                Time
-                            </th>
+                <p class="qr-note">
 
-                            <th>
-                                Status
-                            </th>
+                    This QR code is permanently assigned
+                    to you.
 
-                        </tr>
+                    <br>
 
-                    </thead>
+                    The same QR is used for every meeting.
 
-                    <tbody id="attendanceBody">
+                </p>
 
-                        <tr>
+            </div>
 
-                            <td
-                                colspan="5"
-                                class="loading"
-                            >
-                                Loading attendance...
-                            </td>
 
-                        </tr>
+            <!-- =============================================
+             ATTENDANCE CARD
+        ============================================== -->
 
-                    </tbody>
+            <div class="card attendance-card">
 
-                </table>
+                <h2>
+                    📊 My Attendance
+                </h2>
+
+
+                <!-- Summary -->
+
+                <div id="attendanceSummary" class="attendance-summary">
+
+                    <div class="summary-box">
+
+                        <span id="totalMeetings" class="summary-number">
+                            0
+                        </span>
+
+                        <span class="summary-label">
+                            Meetings Attended
+                        </span>
+
+                    </div>
+
+
+                    <div class="summary-box">
+
+                        <span id="presentCount" class="summary-number">
+                            0
+                        </span>
+
+                        <span class="summary-label">
+                            Present
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Attendance Table -->
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Sr. No.
+                                </th>
+
+                                <th>
+                                    Event
+                                </th>
+
+                                <th>
+                                    Date
+                                </th>
+
+                                <th>
+                                    Time
+                                </th>
+
+                                <th>
+                                    Status
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="attendanceBody">
+
+                            <tr>
+
+                                <td colspan="5" class="loading">
+                                    Loading attendance...
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
 
             </div>
 
@@ -574,154 +542,151 @@
 
     </div>
 
-</div>
+
+    <script>
+
+        // =====================================================
+        // API
+        // =====================================================
+
+        const API_URL = "http://127.0.0.1:8000";
 
 
-<script>
+        // =====================================================
+        // AUTH
+        // =====================================================
 
-    // =====================================================
-    // API
-    // =====================================================
+        const TOKEN =
+            sessionStorage.getItem("authToken");
 
-    const API_URL =
-        "https://cis-attendance.onrender.com";
+        const USER_ID =
+            sessionStorage.getItem("userId");
 
+        const USER_NAME =
+            sessionStorage.getItem("userName");
 
-    // =====================================================
-    // AUTH
-    // =====================================================
-
-    const TOKEN =
-        sessionStorage.getItem("authToken");
-
-    const USER_ID =
-        sessionStorage.getItem("userId");
-
-    const USER_NAME =
-        sessionStorage.getItem("userName");
-
-    const USER_ROLE =
-        sessionStorage.getItem("userRole");
+        const USER_ROLE =
+            sessionStorage.getItem("userRole");
 
 
-    // =====================================================
-    // LOGIN CHECK
-    // =====================================================
-
-    if (
-        !TOKEN ||
-        USER_ROLE !== "STUDENT"
-    ) {
-
-        window.location.href =
-            "index.html";
-
-    }
-
-
-    // =====================================================
-    // AUTH HEADERS
-    // =====================================================
-
-    function authHeaders() {
-
-        return {
-
-            "Authorization":
-                "Bearer " + TOKEN,
-
-            "Content-Type":
-                "application/json"
-
-        };
-
-    }
-
-
-    // =====================================================
-    // ESCAPE HTML
-    // =====================================================
-
-    function escapeHtml(value) {
+        // =====================================================
+        // LOGIN CHECK
+        // =====================================================
 
         if (
-            value === null ||
-            value === undefined
+            !TOKEN ||
+            USER_ROLE !== "STUDENT"
         ) {
 
-            return "";
+            window.location.href =
+                "index.html";
 
         }
 
-        return String(value)
 
-            .replace(/&/g, "&amp;")
+        // =====================================================
+        // AUTH HEADERS
+        // =====================================================
 
-            .replace(/</g, "&lt;")
+        function authHeaders() {
 
-            .replace(/>/g, "&gt;")
+            return {
 
-            .replace(/"/g, "&quot;")
+                "Authorization":
+                    "Bearer " + TOKEN,
 
-            .replace(/'/g, "&#039;");
+                "Content-Type":
+                    "application/json"
 
-    }
+            };
 
-
-    // =====================================================
-    // LOAD PROFILE
-    // =====================================================
-
-    async function loadProfile() {
-
-        const container =
-            document.getElementById(
-                "profileContainer"
-            );
-
-        try {
-
-            const response =
-                await fetch(
-                    `${API_URL}/my-profile`,
-                    {
-                        method: "GET",
-                        headers: authHeaders()
-                    }
-                );
+        }
 
 
-            if (!response.ok) {
+        // =====================================================
+        // ESCAPE HTML
+        // =====================================================
 
-                const error =
-                    await response.json()
-                        .catch(() => ({}));
+        function escapeHtml(value) {
 
-                throw new Error(
-                    error.detail ||
-                    "Unable to load profile"
-                );
+            if (
+                value === null ||
+                value === undefined
+            ) {
+
+                return "";
 
             }
 
+            return String(value)
 
-            const student =
-                await response.json();
+                .replace(/&/g, "&amp;")
 
+                .replace(/</g, "&lt;")
 
-            document.getElementById(
-                "navStudentName"
-            ).textContent =
-                student.name || "Student";
+                .replace(/>/g, "&gt;")
 
+                .replace(/"/g, "&quot;")
 
-            document.getElementById(
-                "welcomeText"
-            ).textContent =
-                `Welcome, ${student.name || "Student"}!`;
+                .replace(/'/g, "&#039;");
+
+        }
 
 
-            container.innerHTML = `
+        // =====================================================
+        // LOAD PROFILE
+        // =====================================================
+
+        async function loadProfile() {
+
+            const container =
+                document.getElementById(
+                    "profileContainer"
+                );
+
+            try {
+
+                const response =
+                    await fetch(
+                        `${API_URL}/my-profile`,
+                        {
+                            method: "GET",
+                            headers: authHeaders()
+                        }
+                    );
+
+
+                if (!response.ok) {
+
+                    const error =
+                        await response.json()
+                            .catch(() => ({}));
+
+                    throw new Error(
+                        error.detail ||
+                        "Unable to load profile"
+                    );
+
+                }
+
+
+                const student =
+                    await response.json();
+
+
+                document.getElementById(
+                    "navStudentName"
+                ).textContent =
+                    student.name || "Student";
+
+
+                document.getElementById(
+                    "welcomeText"
+                ).textContent =
+                    `Welcome, ${student.name || "Student"}!`;
+
+
+                container.innerHTML = `
 
                 <div class="profile-row">
 
@@ -816,9 +781,9 @@
             `;
 
 
-        } catch (error) {
+            } catch (error) {
 
-            container.innerHTML = `
+                container.innerHTML = `
 
                 <div class="error">
 
@@ -828,159 +793,159 @@
 
             `;
 
+            }
+
         }
 
-    }
 
+        // =====================================================
+        // LOAD QR
+        // =====================================================
 
-    // =====================================================
-    // LOAD QR
-    // =====================================================
+        async function loadQR() {
 
-    async function loadQR() {
+            const qrContainer =
+                document.getElementById(
+                    "qrContainer"
+                );
 
-        const qrContainer =
-            document.getElementById(
-                "qrContainer"
-            );
+            const qrLoading =
+                document.getElementById(
+                    "qrLoading"
+                );
 
-        const qrLoading =
-            document.getElementById(
-                "qrLoading"
-            );
+            const qrError =
+                document.getElementById(
+                    "qrError"
+                );
 
-        const qrError =
-            document.getElementById(
-                "qrError"
-            );
+            try {
 
-        try {
-
-            const response =
-                await fetch(
-                    `${API_URL}/my-qr`,
-                    {
-                        method: "GET",
-                        headers: {
-                            "Authorization":
-                                "Bearer " + TOKEN
+                const response =
+                    await fetch(
+                        `${API_URL}/my-qr`,
+                        {
+                            method: "GET",
+                            headers: {
+                                "Authorization":
+                                    "Bearer " + TOKEN
+                            }
                         }
-                    }
-                );
+                    );
 
 
-            if (!response.ok) {
+                if (!response.ok) {
 
-                const error =
-                    await response.json()
-                        .catch(() => ({}));
+                    const error =
+                        await response.json()
+                            .catch(() => ({}));
 
-                throw new Error(
-                    error.detail ||
-                    "Unable to load QR code"
-                );
+                    throw new Error(
+                        error.detail ||
+                        "Unable to load QR code"
+                    );
+
+                }
+
+
+                const blob =
+                    await response.blob();
+
+
+                const qrURL =
+                    URL.createObjectURL(blob);
+
+
+                document.getElementById(
+                    "studentQR"
+                ).src = qrURL;
+
+
+                qrLoading.style.display =
+                    "none";
+
+                qrContainer.style.display =
+                    "flex";
+
+
+            } catch (error) {
+
+                qrLoading.style.display =
+                    "none";
+
+                qrError.style.display =
+                    "block";
+
+                qrError.textContent =
+                    error.message;
 
             }
-
-
-            const blob =
-                await response.blob();
-
-
-            const qrURL =
-                URL.createObjectURL(blob);
-
-
-            document.getElementById(
-                "studentQR"
-            ).src = qrURL;
-
-
-            qrLoading.style.display =
-                "none";
-
-            qrContainer.style.display =
-                "flex";
-
-
-        } catch (error) {
-
-            qrLoading.style.display =
-                "none";
-
-            qrError.style.display =
-                "block";
-
-            qrError.textContent =
-                error.message;
 
         }
 
-    }
 
+        // =====================================================
+        // LOAD ATTENDANCE
+        // =====================================================
 
-    // =====================================================
-    // LOAD ATTENDANCE
-    // =====================================================
+        async function loadAttendance() {
 
-    async function loadAttendance() {
-
-        const tbody =
-            document.getElementById(
-                "attendanceBody"
-            );
-
-        try {
-
-            const response =
-                await fetch(
-                    `${API_URL}/my-attendance`,
-                    {
-                        method: "GET",
-                        headers: authHeaders()
-                    }
+            const tbody =
+                document.getElementById(
+                    "attendanceBody"
                 );
 
+            try {
 
-            if (!response.ok) {
-
-                const error =
-                    await response.json()
-                        .catch(() => ({}));
-
-                throw new Error(
-                    error.detail ||
-                    "Unable to load attendance"
-                );
-
-            }
+                const response =
+                    await fetch(
+                        `${API_URL}/my-attendance`,
+                        {
+                            method: "GET",
+                            headers: authHeaders()
+                        }
+                    );
 
 
-            const records =
-                await response.json();
+                if (!response.ok) {
+
+                    const error =
+                        await response.json()
+                            .catch(() => ({}));
+
+                    throw new Error(
+                        error.detail ||
+                        "Unable to load attendance"
+                    );
+
+                }
 
 
-            document.getElementById(
-                "totalMeetings"
-            ).textContent =
-                records.length;
+                const records =
+                    await response.json();
 
 
-            document.getElementById(
-                "presentCount"
-            ).textContent =
-                records.filter(
-                    record =>
-                        record.status === "Present"
-                ).length;
+                document.getElementById(
+                    "totalMeetings"
+                ).textContent =
+                    records.length;
 
 
-            if (
-                !records ||
-                records.length === 0
-            ) {
+                document.getElementById(
+                    "presentCount"
+                ).textContent =
+                    records.filter(
+                        record =>
+                            record.status === "Present"
+                    ).length;
 
-                tbody.innerHTML = `
+
+                if (
+                    !records ||
+                    records.length === 0
+                ) {
+
+                    tbody.innerHTML = `
 
                     <tr>
 
@@ -995,14 +960,14 @@
 
                 `;
 
-                return;
+                    return;
 
-            }
+                }
 
 
-            tbody.innerHTML =
-                records.map(
-                    (record, index) => `
+                tbody.innerHTML =
+                    records.map(
+                        (record, index) => `
 
                     <tr>
 
@@ -1029,12 +994,12 @@
                     </tr>
 
                 `
-                ).join("");
+                    ).join("");
 
 
-        } catch (error) {
+            } catch (error) {
 
-            tbody.innerHTML = `
+                tbody.innerHTML = `
 
                 <tr>
 
@@ -1049,86 +1014,86 @@
 
             `;
 
+            }
+
         }
 
-    }
 
+        // =====================================================
+        // LOGOUT
+        // =====================================================
 
-    // =====================================================
-    // LOGOUT
-    // =====================================================
+        async function logout() {
 
-    async function logout() {
+            try {
 
-        try {
-
-            await fetch(
-                `${API_URL}/logout`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Authorization":
-                            "Bearer " + TOKEN
+                await fetch(
+                    `${API_URL}/logout`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Authorization":
+                                "Bearer " + TOKEN
+                        }
                     }
-                }
+                );
+
+            } catch (error) {
+
+                console.log(
+                    "Logout request failed:",
+                    error
+                );
+
+            }
+
+
+            sessionStorage.removeItem(
+                "authToken"
             );
 
-        } catch (error) {
-
-            console.log(
-                "Logout request failed:",
-                error
+            sessionStorage.removeItem(
+                "userId"
             );
+
+            sessionStorage.removeItem(
+                "userName"
+            );
+
+            sessionStorage.removeItem(
+                "userRole"
+            );
+
+
+            window.location.href =
+                "index.html";
 
         }
 
 
-        sessionStorage.removeItem(
-            "authToken"
-        );
+        // =====================================================
+        // LOGOUT BUTTON
+        // =====================================================
 
-        sessionStorage.removeItem(
-            "userId"
-        );
-
-        sessionStorage.removeItem(
-            "userName"
-        );
-
-        sessionStorage.removeItem(
-            "userRole"
-        );
+        document
+            .getElementById("logoutBtn")
+            .addEventListener(
+                "click",
+                logout
+            );
 
 
-        window.location.href =
-            "index.html";
+        // =====================================================
+        // LOAD EVERYTHING
+        // =====================================================
 
-    }
+        loadProfile();
 
+        loadQR();
 
-    // =====================================================
-    // LOGOUT BUTTON
-    // =====================================================
+        loadAttendance();
 
-    document
-        .getElementById("logoutBtn")
-        .addEventListener(
-            "click",
-            logout
-        );
-
-
-    // =====================================================
-    // LOAD EVERYTHING
-    // =====================================================
-
-    loadProfile();
-
-    loadQR();
-
-    loadAttendance();
-
-</script>
+    </script>
 
 </body>
 
