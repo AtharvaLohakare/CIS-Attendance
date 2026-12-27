@@ -254,6 +254,7 @@
 
 
             processing = true;
+            scanner.pause(false);
 
             lastToken =
                 decodedText;
@@ -471,6 +472,7 @@
                 */
 
                 processing = false;
+                scanner.resume();
 
             }
 
