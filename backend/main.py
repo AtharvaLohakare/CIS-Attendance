@@ -715,13 +715,17 @@ def mark_attendance(
     generate_session_excel(db, session)
 
     return {
-        "message": "Attendance marked successfully",
+    "message": "Attendance marked successfully",
+    "student": {
         "student_id": student.student_id,
         "name": student.name,
-        "status": "Present",
-        "time": now.strftime("%H:%M:%S")
-    }
-
+        "roll_no": student.roll_no,
+        "section": student.section,
+        "branch": student.branch
+    },
+    "status": "Present",
+    "time": now.strftime("%H:%M:%S")
+}
 
 
 

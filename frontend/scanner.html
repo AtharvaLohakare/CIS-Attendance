@@ -321,13 +321,25 @@
 
                 if (!response.ok) {
 
-                    throw new Error(
-                        data.detail ||
-                        "Attendance failed."
-                    );
+    if (
+        response.status === 400 &&
+        data.detail === "Student already marked present"
+    ) {
+        result.innerHTML = `
+            <div class="warning">
+                <h2>⚠️ Already Marked</h2>
+                <p>${data.detail}</p>
+            </div>
+        `;
 
-                }
+        processing = false;
+        return;
+    }
 
+    throw new Error(
+        data.detail || "Attendance failed."
+    );
+}
 
                 /* =================================
                    DUPLICATE
