@@ -373,29 +373,17 @@ document.getElementById(
 // ROLE BASED UI
 // =========================================================
 
-if (
-    ROLE === "HEAD"
-) {
 
-    document.getElementById(
-        "accessManagement"
-    ).style.display =
-        "block";
+// =========================================================
+// ROLE BASED UI
+// =========================================================
 
-} else {
-
-    document.getElementById(
-        "registerLink"
-    ).style.display =
-        "none";
-
-
-    document.getElementById(
-        "studentsLink"
-    ).style.display =
-        "none";
-
+if (ROLE === "HEAD") {
+    document.getElementById("accessManagement").style.display = "block";
+} else if (ROLE === "SESSION_CREATOR") {
+    document.getElementById("accessManagement").style.display = "none";
 }
+
 
 
 // =========================================================
