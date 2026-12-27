@@ -1,4 +1,9 @@
-from fastapi import FastAPI, HTTPException, Header, Depends
+import os
+import io
+from supabase import create_client
+from dotenv import load_dotenv
+
+from fastapi import FastAPI, HTTPException, Header, Response
 
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -40,6 +45,19 @@ app.add_middleware(
 # =========================================================
 
 BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+
+supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+
+QR_BUCKET = "student-qr-codes"
+def create_qr_image(qr_token: str) -> bytes:
+    image = qrcode.make(qr_token)
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
 QR_FOLDER = BASE_DIR / "qr_codes"
 DATA_FOLDER = BASE_DIR / "data"
 
@@ -414,9 +432,16 @@ def register_student(
             detail="Could not register student"
         )
 
-    qr = qrcode.make(qr_token)
-    qr_path = QR_FOLDER / f"{student_id}.png"
-    qr.save(qr_path)
+    qr_bytes = create_qr_image(qr_token)
+
+    supabase.storage.from_(QR_BUCKET).upload(
+        path=f"{student_id}.png",
+        file=qr_bytes,
+        file_options={
+            "content-type": "image/png",
+            "upsert": "true"
+        }
+    )
 
     return {
         "message": "Student registered successfully",
@@ -1066,32 +1091,35 @@ def my_profile(
 # =========================================================
 # STUDENT OWN QR CODE
 # =========================================================
-
 @app.get("/my-qr")
-def my_qr(
-    authorization: str | None = Header(None)
-):
-    current_user = get_current_user(authorization)
+    def my_qr(
+        authorization: str | None = Header(None)
+    ):
+        current_user = get_current_user(authorization)
 
-    if current_user["role"] != "STUDENT":
-        raise HTTPException(
-            status_code=403,
-            detail="Student access only"
-        )
+        if current_user["role"] != "STUDENT":
+            raise HTTPException(
+                status_code=403,
+                detail="Student access only"
+            )
 
-    student_id = current_user["user_id"]
-    qr_path = QR_FOLDER / f"{student_id}.png"
+        student_id = current_user["user_id"]
 
-    if not qr_path.exists():
-        raise HTTPException(
-            status_code=404,
-            detail="QR code not found"
-        )
+        try:
+            qr_bytes = supabase.storage.from_(QR_BUCKET).download(
+                f"{student_id}.png"
+            )
 
-    return FileResponse(
-        qr_path,
-        media_type="image/png"
-    )
+            return Response(
+                content=qr_bytes,
+                media_type="image/png"
+            )
+
+        except Exception:
+            raise HTTPException(
+                status_code=404,
+                detail="QR code not found in Supabase Storage"
+            )
 
 
 # =========================================================

@@ -5,3 +5,4 @@ qrcode[pil]
 sqlalchemy
 pg8000
 python-dotenv
+supabase

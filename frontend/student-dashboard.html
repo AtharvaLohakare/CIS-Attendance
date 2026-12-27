@@ -680,10 +680,7 @@ fetch("navbar.html")
                     await response.json();
 
 
-                document.getElementById(
-                    "navStudentName"
-                ).textContent =
-                    student.name || "Student";
+                
 
 
                 document.getElementById(
@@ -1078,26 +1075,12 @@ fetch("navbar.html")
 
 
         // =====================================================
-        // LOGOUT BUTTON
-        // =====================================================
+// LOAD EVERYTHING
+// =====================================================
 
-        document
-            .getElementById("logoutBtn")
-            .addEventListener(
-                "click",
-                logout
-            );
-
-
-        // =====================================================
-        // LOAD EVERYTHING
-        // =====================================================
-
-        loadProfile();
-
-        loadQR();
-
-        loadAttendance();
+loadProfile();
+loadQR();
+loadAttendance();
 
     </script>
 
