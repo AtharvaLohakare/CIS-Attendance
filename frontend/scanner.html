@@ -126,459 +126,318 @@
     </div>
 
 
-    <script>
+    
+<script>
+/* =========================================
+   BACKEND
+========================================= */
 
-        /* =========================================
-           BACKEND
-        ========================================= */
+const API_URL = "http://127.0.0.1:8000";
 
-        const API_URL = "http://127.0.0.1:8000";
 
+/* =========================================
+   LOGIN
+========================================= */
 
-        /* =========================================
-           LOGIN
-        ========================================= */
+const TOKEN = sessionStorage.getItem("authToken");
+const ROLE = sessionStorage.getItem("userRole");
 
-        const TOKEN =
-            sessionStorage.getItem("authToken");
 
-        const ROLE =
-            sessionStorage.getItem("userRole");
+/* =========================================
+   CURRENT SESSION
+========================================= */
 
+const SESSION_ID = sessionStorage.getItem("sessionId");
+const SESSION_EVENT = sessionStorage.getItem("sessionEvent");
 
-        /* =========================================
-           CURRENT SESSION
-        ========================================= */
 
-        const SESSION_ID =
-            sessionStorage.getItem("sessionId");
+/* =========================================
+   ACCESS CONTROL
+========================================= */
 
-        const SESSION_EVENT =
-            sessionStorage.getItem("sessionEvent");
+if (
+    !TOKEN ||
+    (ROLE !== "HEAD" && ROLE !== "SESSION_CREATOR")
+) {
+    window.location.href = "index.html";
+}
 
 
-        /* =========================================
-           ACCESS CONTROL
-        ========================================= */
+/* =========================================
+   SESSION CHECK
+========================================= */
 
-        if (
-            !TOKEN ||
-            (
-                ROLE !== "HEAD" &&
-                ROLE !== "SESSION_CREATOR"
-            )
-        ) {
+if (!SESSION_ID) {
+    alert("Please create an attendance session first.");
+    window.location.href = "dashboard.html";
+}
 
-            window.location.href =
-                "index.html";
 
-        }
+/* =========================================
+   DISPLAY SESSION
+========================================= */
 
+document.getElementById("eventName").textContent =
+    SESSION_EVENT || "-";
 
-        /* =========================================
-           SESSION CHECK
-        ========================================= */
+document.getElementById("sessionId").textContent =
+    SESSION_ID || "-";
 
-        if (!SESSION_ID) {
 
-            alert(
-                "Please create an attendance session first."
-            );
+/* =========================================
+   SCANNER VARIABLES
+========================================= */
 
-            window.location.href =
-                "dashboard.html";
+let processing = false;
+let lastToken = "";
+let lastScanTime = 0;
 
-        }
+let scanner = null;
 
 
-        /* =========================================
-           DISPLAY SESSION
-        ========================================= */
+/* =========================================
+   QR SUCCESS
+========================================= */
 
-        document.getElementById(
-            "eventName"
-        ).textContent =
-            SESSION_EVENT || "-";
+async function onScanSuccess(decodedText) {
 
-
-        document.getElementById(
-            "sessionId"
-        ).textContent =
-            SESSION_ID || "-";
-
-
-        /* =========================================
-           SCANNER VARIABLES
-        ========================================= */
-
-        let processing = false;
-
-        let lastToken = "";
-
-        let lastScanTime = 0;
-
-
-        /* =========================================
-           QR SUCCESS
-        ========================================= */
-
-        async function onScanSuccess(decodedText) {
-
-            /*
-               Prevent multiple callbacks
-               while one QR is being processed.
-            */
-
-            if (processing) {
-                return;
-            }
-
-
-            const now =
-                Date.now();
-
-
-            /*
-               Prevent the same QR from being
-               processed repeatedly.
-            */
-
-            if (
-                decodedText === lastToken &&
-                now - lastScanTime < 2500
-            ) {
-
-                return;
-
-            }
-
-
-            processing = true;
-            scanner.pause(false);
-
-            lastToken =
-                decodedText;
-
-            lastScanTime =
-                now;
-
-
-            const result =
-                document.getElementById("result");
-
-
-            result.innerHTML = `
-    <div class="warning">
-        <h3>📷 QR Scanned!</h3>
-        <p>Marking attendance... Please wait.</p>
-    </div>
-`;
-
-
-            try {
-
-                /* =================================
-                   SEND QR TO BACKEND
-                ================================= */
-
-                const response =
-                    await fetch(
-                        `${API_URL}/attendance`,
-                        {
-
-                            method: "POST",
-
-                            headers: {
-
-                                "Content-Type":
-                                    "application/json",
-
-                                "Authorization":
-                                    `Bearer ${TOKEN}`
-
-                            },
-
-                            body: JSON.stringify({
-
-                                session_id:
-                                    SESSION_ID,
-
-                                qr_token:
-                                    decodedText
-
-                            })
-
-                        }
-                    );
-
-
-                const data =
-                    await response.json();
-
-
-                /* =================================
-                   BACKEND ERROR
-                ================================= */
-
-                if (!response.ok) {
-
-    if (
-        response.status === 400 &&
-        data.detail === "Student already marked present"
-    ) {
-        result.innerHTML = `
-            <div class="warning">
-                <h2>⚠️ Already Marked</h2>
-                <p>${data.detail}</p>
-            </div>
-        `;
-
-        processing = false;
+    if (processing) {
         return;
     }
 
-    throw new Error(
-        data.detail || "Attendance failed."
-    );
-}
+    const now = Date.now();
 
-                /* =================================
-                   DUPLICATE
-                ================================= */
+    // Ignore repeated callbacks for the same QR
+    if (
+        decodedText === lastToken &&
+        now - lastScanTime < 2500
+    ) {
+        return;
+    }
 
-                if (data.duplicate) {
+    processing = true;
+    lastToken = decodedText;
+    lastScanTime = now;
 
-                    result.innerHTML = `
+    const result = document.getElementById("result");
 
-                <div class="warning">
-
-                    <h2>
-                        ⚠️ Already Marked
-                    </h2>
-
-                    <p>
-                        ${data.message}
-                    </p>
-
-                </div>
-
-            `;
-
-                }
-
-
-                /* =================================
-                   SUCCESS
-                ================================= */
-
-                else {
-
-                    const student =
-                        data.student || {};
-
-
-                    result.innerHTML = `
-
-                <div class="success">
-
-                    <h2>
-                    ✅ Attendance Marked Successfully!
-                    </h2>
-
-                    <p>
-
-                        <strong>
-                            ${student.name || "Student"}
-                        </strong>
-
-                    </p>
-
-                    <p>
-                        Roll No:
-                        ${student.roll_no || "-"}
-                    </p>
-
-                    <p>
-                        Section:
-                        ${student.section || "-"}
-                    </p>
-
-                    <p>
-                        Branch:
-                        ${student.branch || "-"}
-                    </p>
-
-                    <p>
-                        Status:
-                        <strong>
-                            PRESENT
-                        </strong>
-                    </p>
-
-                </div>
-
-            `;
-
-                }
-
-
-                /*
-                   IMPORTANT:
-        
-                   We DO NOT stop the camera.
-        
-                   We DO NOT clear the scanner.
-        
-                   We simply allow the next scan.
-                */
-
-                processing = false;
-
-
-            }
-
-
-            /* =================================
-               ERROR
-            ================================= */
-
-            catch (error) {
-
-                console.error(
-                    "Attendance Error:",
-                    error
-                );
-
-
-                result.innerHTML = `
-
-            <div class="error">
-
-                <h3>
-                    ❌ Attendance Failed
-                </h3>
-
-                <p>
-                    ${error.message}
-                </p>
-
-            </div>
-
-        `;
-
-
-                /*
-                   Unlock scanner again.
-                */
-
-                processing = false;
-                scanner.resume();
-
-            }
-
+    // Pause QR detection, but keep camera running
+    try {
+        if (scanner && scanner.getState() === 2) {
+            scanner.pause(false);
         }
+    } catch (error) {
+        console.log("Pause error:", error);
+    }
 
+    result.innerHTML = `
+        <div class="warning">
+            <h3>📷 QR Scanned!</h3>
+            <p>Marking attendance... Please wait.</p>
+        </div>
+    `;
 
-        /* =========================================
-           QR SCAN FAILURE
-        ========================================= */
+    try {
 
-        function onScanFailure(errorMessage) {
+        const response = await fetch(
+            `${API_URL}/attendance`,
+            {
+                method: "POST",
 
-            /*
-               Ignore normal scanning failures.
-        
-               The library calls this repeatedly
-               while looking for a QR code.
-            */
-
-        }
-
-
-        /* =========================================
-           START QR SCANNER
-        ========================================= */
-
-        const scanner =
-            new Html5QrcodeScanner(
-
-                "reader",
-
-                {
-
-                    fps: 20,
-
-                    qrbox: {
-                        width: 280,
-                        height: 280
-                    },
-
-                    rememberLastUsedCamera: true,
-
-                    showTorchButtonIfSupported: true,
-
-                    showZoomSliderIfSupported: true
-
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${TOKEN}`
                 },
 
-                false
-            );
-
-
-        /* =========================================
-           START
-        ========================================= */
-
-        scanner.render(
-            onScanSuccess,
-            onScanFailure
+                body: JSON.stringify({
+                    session_id: SESSION_ID,
+                    qr_token: decodedText
+                })
+            }
         );
 
-
-        /* =========================================
-           LOGOUT
-        ========================================= */
-
-        async function logout() {
-
-            try {
-
-                await fetch(
-                    `${API_URL}/logout`,
-                    {
-
-                        method: "POST",
-
-                        headers: {
-
-                            "Authorization":
-                                `Bearer ${TOKEN}`
-
-                        }
-
-                    }
-                );
-
-            }
-
-            catch (error) {
-
-                console.log(
-                    "Logout error:",
-                    error
-                );
-
-            }
+        const data = await response.json();
 
 
-            sessionStorage.clear();
+        /* =================================
+           DUPLICATE ATTENDANCE
+        ================================= */
 
-            window.location.href =
-                "index.html";
+        if (
+            response.status === 400 &&
+            data.detail === "Student already marked present"
+        ) {
 
+            result.innerHTML = `
+                <div class="warning">
+                    <h2>⚠️ Already Marked</h2>
+                    <p>${data.detail}</p>
+                </div>
+            `;
+
+        } else if (!response.ok) {
+
+            throw new Error(
+                data.detail || "Attendance failed."
+            );
+
+        } else {
+
+            /* =================================
+               SUCCESS
+            ================================= */
+
+            // Supports both backend response formats
+            const student = data.student || data;
+
+            result.innerHTML = `
+                <div class="success">
+
+                    <h2>✅ Attendance Marked Successfully!</h2>
+
+                    <p>
+                        <strong>${student.name || "Student"}</strong>
+                    </p>
+
+                    <p>
+                        Student ID: ${student.student_id || "-"}
+                    </p>
+
+                    <p>
+                        Roll No: ${student.roll_no || "-"}
+                    </p>
+
+                    <p>
+                        Section: ${student.section || "-"}
+                    </p>
+
+                    <p>
+                        Branch: ${student.branch || "-"}
+                    </p>
+
+                    <p>
+                        Status: <strong>PRESENT</strong>
+                    </p>
+
+                    <p>
+                        Time: ${data.time || "-"}
+                    </p>
+
+                </div>
+            `;
         }
 
-    </script>
+    } catch (error) {
+
+        console.error("Attendance Error:", error);
+
+        result.innerHTML = `
+            <div class="error">
+                <h3>❌ Attendance Failed</h3>
+                <p>${error.message}</p>
+            </div>
+        `;
+
+        // Allow retry after a failed request
+        lastToken = "";
+
+    } finally {
+
+        /*
+           Always resume after success,
+           duplicate attendance, or error.
+        */
+
+        setTimeout(() => {
+
+            processing = false;
+
+            try {
+                if (scanner && scanner.getState() === 3) {
+                    scanner.resume();
+                }
+            } catch (error) {
+                console.error("Resume error:", error);
+            }
+
+        }, 1000);
+    }
+}
+
+
+/* =========================================
+   QR SCAN FAILURE
+========================================= */
+
+function onScanFailure(errorMessage) {
+    // Ignore normal scanning failures
+}
+
+
+/* =========================================
+   START QR SCANNER
+========================================= */
+
+scanner = new Html5QrcodeScanner(
+    "reader",
+    {
+        fps: 20,
+
+        qrbox: {
+            width: 280,
+            height: 280
+        },
+
+        rememberLastUsedCamera: true,
+        showTorchButtonIfSupported: true,
+        showZoomSliderIfSupported: true
+    },
+    false
+);
+
+
+/* =========================================
+   START
+========================================= */
+
+scanner.render(
+    onScanSuccess,
+    onScanFailure
+);
+
+
+/* =========================================
+   LOGOUT
+========================================= */
+
+async function logout() {
+
+    try {
+
+        await fetch(
+            `${API_URL}/logout`,
+            {
+                method: "POST",
+
+                headers: {
+                    "Authorization": `Bearer ${TOKEN}`
+                }
+            }
+        );
+
+    } catch (error) {
+
+        console.log("Logout error:", error);
+
+    }
+
+    sessionStorage.clear();
+
+    window.location.href = "index.html";
+}
+
+</script>
+
 
 </body>
 
