@@ -5,10 +5,7 @@
 
     <meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>IEEE CIS Dashboard</title>
 
@@ -19,541 +16,490 @@
 
 <body>
 
-<div id="navbar-container"></div>
+    <div id="navbar-container"></div>
 
-<script>
-fetch("navbar.html")
-    .then(response => {
-        if (!response.ok) {
-            throw new Error("Navbar could not load");
-        }
-        return response.text();
-    })
-    .then(html => {
-        document.getElementById("navbar-container").innerHTML = html;
+    <script>
+        fetch("navbar.html")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Navbar could not load");
+                }
+                return response.text();
+            })
+            .then(html => {
+                document.getElementById("navbar-container").innerHTML = html;
 
-        const scripts = document
-            .getElementById("navbar-container")
-            .querySelectorAll("script");
+                const scripts = document
+                    .getElementById("navbar-container")
+                    .querySelectorAll("script");
 
-        scripts.forEach(oldScript => {
-            const newScript = document.createElement("script");
-            newScript.textContent = oldScript.textContent;
-            oldScript.replaceWith(newScript);
-        });
-    })
-    .catch(error => console.error(error));
-</script>
-
-
-<div class="container">
+                scripts.forEach(oldScript => {
+                    const newScript = document.createElement("script");
+                    newScript.textContent = oldScript.textContent;
+                    oldScript.replaceWith(newScript);
+                });
+            })
+            .catch(error => console.error(error));
+    </script>
 
 
-    <!-- =================================================
+    <div class="container">
+
+
+        <!-- =================================================
          USER INFORMATION
     ================================================== -->
 
-    <div class="card">
+        <div class="card">
 
-        <h1>
-            Attendance Dashboard
-        </h1>
+            <h1>
+                Attendance Dashboard
+            </h1>
 
-        <p>
-            Welcome,
-            <strong id="userName"></strong>
-        </p>
+            <p>
+                Welcome,
+                <strong id="userName"></strong>
+            </p>
 
-        <p>
-            Role:
-            <strong id="userRole"></strong>
-        </p>
+            <p>
+                Role:
+                <strong id="userRole"></strong>
+            </p>
 
-    </div>
+        </div>
 
 
-    <!-- =================================================
+        <!-- =================================================
          CREATE SESSION
     ================================================== -->
 
-    <div class="card">
+        <div class="card">
 
-        <h2>
-            Create Attendance Session
-        </h2>
+            <h2>
+                Create Attendance Session
+            </h2>
 
-        <input
-            id="eventName"
-            placeholder="Meeting / Event Name"
-        >
+            <input id="eventName" placeholder="Meeting / Event Name">
 
-        <button
-            onclick="createSession()"
-        >
-            Create Session
-        </button>
+            <button onclick="createSession()">
+                Create Session
+            </button>
 
-        <div
-            id="sessionMessage"
-        ></div>
+            <div id="sessionMessage"></div>
 
-    </div>
+        </div>
 
 
-    <!-- =================================================
+        <!-- =================================================
          CURRENT SESSION
     ================================================== -->
 
-    <div
-        id="currentSession"
-        class="card"
-        style="display:none;"
-    >
+        <div id="currentSession" class="card" style="display:none;">
 
-        <h2>
-            Current Session
-        </h2>
+            <h2>
+                Current Session
+            </h2>
 
-        <p>
+            <p>
 
-            Event:
+                Event:
 
-            <strong
-                id="currentEvent"
-            ></strong>
+                <strong id="currentEvent"></strong>
 
-        </p>
+            </p>
 
-        <p>
+            <p>
 
-            Session ID:
+                Session ID:
 
-            <strong
-                id="currentSessionId"
-            ></strong>
+                <strong id="currentSessionId"></strong>
 
-        </p>
+            </p>
 
 
-        <a
-            href="scanner.html"
-            class="btn"
-        >
-            Open QR Scanner
-        </a>
+            <a href="scanner.html" class="btn">
+                Open QR Scanner
+            </a>
 
-    </div>
+        </div>
 
 
-    <!-- =================================================
+        <!-- =================================================
          ATTENDANCE REPORT / SESSIONS
     ================================================== -->
 
-    <div class="card">
+        <div class="card">
 
-        <h2>
-            Attendance Report
-        </h2>
+            <h2>
+                Attendance Report
+            </h2>
 
-        <p>
-            Select a meeting to view its attendance
-            and download its Excel file.
-        </p>
-
-
-        <button
-            onclick="loadSessions()"
-        >
-            Load Sessions
-        </button>
+            <p>
+                Select a meeting to view its attendance
+                and download its Excel file.
+            </p>
 
 
-        <div
-            id="sessions"
-        ></div>
-
-    </div>
+            <button onclick="loadSessions()">
+                Load Sessions
+            </button>
 
 
-    <!-- =================================================
+            <div id="sessions"></div>
+
+        </div>
+
+
+        <!-- =================================================
          SELECTED SESSION
          HIDDEN UNTIL A SESSION IS OPENED
     ================================================== -->
 
-    <div
-        id="selectedSession"
-        class="card"
-        style="display:none;"
-    >
+        <div id="selectedSession" class="card" style="display:none;">
 
-        <h2>
-            Selected Meeting
-        </h2>
+            <h2>
+                Selected Meeting
+            </h2>
 
 
-        <p>
+            <p>
 
-            Event:
+                Event:
 
-            <strong
-                id="selectedEvent"
-            ></strong>
+                <strong id="selectedEvent"></strong>
 
-        </p>
+            </p>
 
 
-        <p>
+            <p>
 
-            Session ID:
+                Session ID:
 
-            <strong
-                id="selectedSessionId"
-            ></strong>
+                <strong id="selectedSessionId"></strong>
 
-        </p>
+            </p>
 
 
-        <div
-            id="selectedAttendance"
-        ></div>
+            <div id="selectedAttendance"></div>
 
 
-        <br>
+            <br>
 
 
-        <button
-            onclick="downloadSelectedExcel()"
-        >
-            Download Excel
-        </button>
+            <button onclick="downloadSelectedExcel()">
+                Download Excel
+            </button>
 
-    </div>
+        </div>
 
 
-    <!-- =================================================
+        <!-- =================================================
          HEAD ONLY
          SESSION CREATOR ACCESS
     ================================================== -->
 
-    <div
-        id="accessManagement"
-        class="card"
-        style="display:none;"
-    >
+        <div id="accessManagement" class="card" style="display:none;">
 
-        <h2>
-            Give Session Creation Access
-        </h2>
+            <h2>
+                Give Session Creation Access
+            </h2>
 
 
-        <p>
-            Only Head can give or revoke this permission.
-        </p>
+            <p>
+                Only Head can give or revoke this permission.
+            </p>
 
 
-        <input
-            id="creatorId"
-            placeholder="Authority/User ID"
-        >
+            <input id="creatorId" placeholder="Authority/User ID">
 
 
-        <input
-            id="creatorName"
-            placeholder="Name"
-        >
+            <input id="creatorName" placeholder="Name">
 
 
-        <input
-            id="creatorEmail"
-            type="email"
-            placeholder="Email"
-        >
+            <input id="creatorEmail" type="email" placeholder="Email">
 
 
-        <input
-            id="creatorPassword"
-            type="password"
-            placeholder="Create Password"
-        >
+            <input id="creatorPassword" type="password" placeholder="Create Password">
 
 
-        <button
-            onclick="createSessionCreator()"
-        >
-            Give Access
-        </button>
+            <button onclick="createSessionCreator()">
+                Give Access
+            </button>
 
 
-        <div
-            id="creatorMessage"
-        ></div>
+            <div id="creatorMessage"></div>
 
 
-        <hr>
+            <hr>
 
 
-        <h3>
-            Authorized Session Creators
-        </h3>
+            <h3>
+                Authorized Session Creators
+            </h3>
 
 
-        <div
-            id="creatorsList"
-        ></div>
+            <div id="creatorsList"></div>
+
+        </div>
+
 
     </div>
 
 
-</div>
+    <script>
 
 
-<script>
+        // =========================================================
+        // API
+        // =========================================================
+
+        const API_URL = "http://127.0.0.1:8000";
 
 
-// =========================================================
-// API
-// =========================================================
-
-const API_URL = "http://127.0.0.1:8000";
-
-
-const TOKEN =
-    sessionStorage.getItem(
-        "authToken"
-    );
-
-
-const ROLE =
-    sessionStorage.getItem(
-        "userRole"
-    );
-
-
-const USER_NAME =
-    sessionStorage.getItem(
-        "userName"
-    );
-
-
-// =========================================================
-// AUTH CHECK
-// =========================================================
-
-if (
-    !TOKEN ||
-    (
-        ROLE !== "HEAD" &&
-        ROLE !== "SESSION_CREATOR"
-    )
-) {
-
-    window.location.href =
-        "index.html";
-
-}
-
-
-// =========================================================
-// SHOW USER
-// =========================================================
-
-document.getElementById(
-    "userName"
-).textContent =
-    USER_NAME || "";
-
-
-document.getElementById(
-    "userRole"
-).textContent =
-    ROLE || "";
-
-
-// =========================================================
-// ROLE BASED UI
-// =========================================================
-
-
-// =========================================================
-// ROLE BASED UI
-// =========================================================
-
-if (ROLE === "HEAD") {
-    document.getElementById("accessManagement").style.display = "block";
-} else if (ROLE === "SESSION_CREATOR") {
-    document.getElementById("accessManagement").style.display = "none";
-}
-
-
-
-// =========================================================
-// CREATE SESSION
-// =========================================================
-
-async function createSession() {
-
-    const event =
-        document.getElementById(
-            "eventName"
-        ).value.trim();
-
-
-    const message =
-        document.getElementById(
-            "sessionMessage"
-        );
-
-
-    if (!event) {
-
-        message.innerHTML =
-
-            `<div class="error">
-                Enter meeting/event name.
-            </div>`;
-
-        return;
-
-    }
-
-
-    try {
-
-        const response =
-            await fetch(
-                `${API_URL}/sessions`,
-                {
-
-                    method: "POST",
-
-                    headers: {
-
-                        "Content-Type":
-                            "application/json",
-
-                        "Authorization":
-                            `Bearer ${TOKEN}`
-
-                    },
-
-                    body:
-                        JSON.stringify({
-                            event: event
-                        })
-
-                }
+        const TOKEN =
+            sessionStorage.getItem(
+                "authToken"
             );
 
 
-        const data =
-            await response.json();
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.detail ||
-                "Session creation failed."
+        const ROLE =
+            sessionStorage.getItem(
+                "userRole"
             );
+
+
+        const USER_NAME =
+            sessionStorage.getItem(
+                "userName"
+            );
+
+
+        // =========================================================
+        // AUTH CHECK
+        // =========================================================
+
+        if (
+            !TOKEN ||
+            (
+                ROLE !== "HEAD" &&
+                ROLE !== "SESSION_CREATOR"
+            )
+        ) {
+
+            window.location.href =
+                "index.html";
 
         }
 
 
-        // Save current session
-        sessionStorage.setItem(
-            "sessionId",
-            data.session_id
-        );
-
-
-        sessionStorage.setItem(
-            "sessionEvent",
-            data.event
-        );
-
-
-        // Show current session
-        document.getElementById(
-            "currentSession"
-        ).style.display =
-            "block";
-
+        // =========================================================
+        // SHOW USER
+        // =========================================================
 
         document.getElementById(
-            "currentEvent"
+            "userName"
         ).textContent =
-            data.event;
+            USER_NAME || "";
 
 
         document.getElementById(
-            "currentSessionId"
+            "userRole"
         ).textContent =
-            data.session_id;
+            ROLE || "";
 
 
-        message.innerHTML =
+        // =========================================================
+        // ROLE BASED UI
+        // =========================================================
 
-            `<div class="success">
+
+        // =========================================================
+        // ROLE BASED UI
+        // =========================================================
+
+        if (ROLE === "HEAD") {
+            document.getElementById("accessManagement").style.display = "block";
+        } else if (ROLE === "SESSION_CREATOR") {
+            document.getElementById("accessManagement").style.display = "none";
+        }
+
+
+
+        // =========================================================
+        // CREATE SESSION
+        // =========================================================
+
+        async function createSession() {
+
+            const event =
+                document.getElementById(
+                    "eventName"
+                ).value.trim();
+
+
+            const message =
+                document.getElementById(
+                    "sessionMessage"
+                );
+
+
+            if (!event) {
+
+                message.innerHTML =
+
+                    `<div class="error">
+                Enter meeting/event name.
+            </div>`;
+
+                return;
+
+            }
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        `${API_URL}/sessions`,
+                        {
+
+                            method: "POST",
+
+                            headers: {
+
+                                "Content-Type":
+                                    "application/json",
+
+                                "Authorization":
+                                    `Bearer ${TOKEN}`
+
+                            },
+
+                            body:
+                                JSON.stringify({
+                                    event: event
+                                })
+
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail ||
+                        "Session creation failed."
+                    );
+
+                }
+
+
+                // Save current session
+                sessionStorage.setItem(
+                    "sessionId",
+                    data.session_id
+                );
+
+
+                sessionStorage.setItem(
+                    "sessionEvent",
+                    data.event
+                );
+
+
+                // Show current session
+                document.getElementById(
+                    "currentSession"
+                ).style.display =
+                    "block";
+
+
+                document.getElementById(
+                    "currentEvent"
+                ).textContent =
+                    data.event;
+
+
+                document.getElementById(
+                    "currentSessionId"
+                ).textContent =
+                    data.session_id;
+
+
+                message.innerHTML =
+
+                    `<div class="success">
                 Session created successfully.
             </div>`;
 
 
-        document.getElementById(
-            "eventName"
-        ).value = "";
+                document.getElementById(
+                    "eventName"
+                ).value = "";
 
 
-        // Refresh meetings
-        loadSessions();
+                // Refresh meetings
+                loadSessions();
 
 
-    } catch (error) {
+            } catch (error) {
 
-        message.innerHTML =
+                message.innerHTML =
 
-            `<div class="error">
+                    `<div class="error">
                 ❌ ${error.message}
             </div>`;
 
-    }
-
-}
-
-
-// =========================================================
-// LOAD SESSIONS
-// =========================================================
-
-
-async function loadSessions() {
-
-    try {
-
-        const response = await fetch(
-            `${API_URL}/sessions`,
-            {
-                headers: {
-                    "Authorization": `Bearer ${TOKEN}`
-                }
             }
-        );
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                data.detail || "Could not load sessions."
-            );
         }
 
-        const container = document.getElementById("sessions");
 
-        if (!data.length) {
-            container.innerHTML = "<p>No sessions found.</p>";
-            return;
-        }
+        // =========================================================
+        // LOAD SESSIONS
+        // =========================================================
 
-        container.innerHTML = data.map(session => `
+
+        async function loadSessions() {
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/sessions`,
+                    {
+                        headers: {
+                            "Authorization": `Bearer ${TOKEN}`
+                        }
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.detail || "Could not load sessions."
+                    );
+                }
+
+                const container = document.getElementById("sessions");
+
+                if (!data.length) {
+                    container.innerHTML = "<p>No sessions found.</p>";
+                    return;
+                }
+
+                const sortedSessions = [...data].sort((a, b) => {
+                    const dateA = `${a.date} ${a.start_time}`;
+                    const dateB = `${b.date} ${b.start_time}`;
+
+                    return dateB.localeCompare(dateA);
+                });
+
+                container.innerHTML = sortedSessions.map(session => `
 
             <div class="attendance-row"
                 style="
@@ -603,8 +549,7 @@ async function loadSessions() {
                         Open Scanner
                     </button>
 
-                    ${
-                        ROLE === "HEAD"
+                    ${ROLE === "HEAD"
                         ?
                         `
                         <button
@@ -624,118 +569,118 @@ async function loadSessions() {
 
         `).join("");
 
-    } catch (error) {
+            } catch (error) {
 
-        document.getElementById("sessions").innerHTML =
-            `<div class="error">${error.message}</div>`;
+                document.getElementById("sessions").innerHTML =
+                    `<div class="error">${error.message}</div>`;
 
-    }
-
-}
-
-
-
-// =========================================================
-// OPEN SCANNER FOR SELECTED SESSION
-// =========================================================
-
-function openSessionScanner(sessionId, eventName) {
-
-    // Save the selected session
-    sessionStorage.setItem(
-        "sessionId",
-        sessionId
-    );
-
-    sessionStorage.setItem(
-        "sessionEvent",
-        eventName
-    );
-
-    // Open scanner
-    window.location.href = "scanner.html";
-
-}
-
-
-// =========================================================
-// VIEW ATTENDANCE
-// =========================================================
-
-async function viewAttendance(
-    sessionId
-) {
-
-    try {
-
-        // Get attendance
-        const response =
-            await fetch(
-                `${API_URL}/attendance/${sessionId}`,
-                {
-
-                    headers: {
-
-                        "Authorization":
-                            `Bearer ${TOKEN}`
-
-                    }
-
-                }
-            );
-
-
-        const data =
-            await response.json();
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.detail ||
-                "Could not load attendance."
-            );
+            }
 
         }
 
 
-        // Show selected session
-        document.getElementById(
-            "selectedSession"
-        ).style.display =
-            "block";
 
+        // =========================================================
+        // OPEN SCANNER FOR SELECTED SESSION
+        // =========================================================
 
-        document.getElementById(
-            "selectedEvent"
-        ).textContent =
-            data.event || "Meeting";
+        function openSessionScanner(sessionId, eventName) {
 
-
-        document.getElementById(
-            "selectedSessionId"
-        ).textContent =
-            data.session_id;
-
-
-        const attendanceContainer =
-            document.getElementById(
-                "selectedAttendance"
+            // Save the selected session
+            sessionStorage.setItem(
+                "sessionId",
+                sessionId
             );
 
+            sessionStorage.setItem(
+                "sessionEvent",
+                eventName
+            );
 
-        // =================================================
-        // NO ATTENDANCE
-        // =================================================
+            // Open scanner
+            window.location.href = "scanner.html";
 
-        if (
-            !data.attendance ||
-            data.attendance.length === 0
+        }
+
+
+        // =========================================================
+        // VIEW ATTENDANCE
+        // =========================================================
+
+        async function viewAttendance(
+            sessionId
         ) {
 
-            attendanceContainer.innerHTML =
+            try {
 
-                `
+                // Get attendance
+                const response =
+                    await fetch(
+                        `${API_URL}/attendance/${sessionId}`,
+                        {
+
+                            headers: {
+
+                                "Authorization":
+                                    `Bearer ${TOKEN}`
+
+                            }
+
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail ||
+                        "Could not load attendance."
+                    );
+
+                }
+
+
+                // Show selected session
+                document.getElementById(
+                    "selectedSession"
+                ).style.display =
+                    "block";
+
+
+                document.getElementById(
+                    "selectedEvent"
+                ).textContent =
+                    data.event || "Meeting";
+
+
+                document.getElementById(
+                    "selectedSessionId"
+                ).textContent =
+                    data.session_id;
+
+
+                const attendanceContainer =
+                    document.getElementById(
+                        "selectedAttendance"
+                    );
+
+
+                // =================================================
+                // NO ATTENDANCE
+                // =================================================
+
+                if (
+                    !data.attendance ||
+                    data.attendance.length === 0
+                ) {
+
+                    attendanceContainer.innerHTML =
+
+                        `
                 <div
                     style="
                         padding:15px;
@@ -768,16 +713,16 @@ async function viewAttendance(
                 </div>
                 `;
 
-            return;
+                    return;
 
-        }
+                }
 
 
-        // =================================================
-        // ATTENDANCE TABLE
-        // =================================================
+                // =================================================
+                // ATTENDANCE TABLE
+                // =================================================
 
-        let html = `
+                let html = `
 
             <div
                 style="
@@ -844,10 +789,10 @@ async function viewAttendance(
         `;
 
 
-        data.attendance.forEach(
-            (student, index) => {
+                data.attendance.forEach(
+                    (student, index) => {
 
-                html += `
+                        html += `
 
                     <tr>
 
@@ -857,61 +802,61 @@ async function viewAttendance(
 
                         <td>
                             ${escapeHtml(
-                                student.name
-                            )}
+                            student.name
+                        )}
                         </td>
 
                         <td>
                             ${escapeHtml(
-                                student.branch || ""
-                            )}
+                            student.branch || ""
+                        )}
                         </td>
 
                         <td>
                             ${escapeHtml(
-                                student.section || ""
-                            )}
+                            student.section || ""
+                        )}
                         </td>
 
                         <td>
                             ${escapeHtml(
-                                student.roll_no || ""
-                            )}
+                            student.roll_no || ""
+                        )}
                         </td>
 
                         <td>
                             ${escapeHtml(
-                                student.email || ""
-                            )}
+                            student.email || ""
+                        )}
                         </td>
 
                         <td>
                             ${escapeHtml(
-                                student.date || ""
-                            )}
+                            student.date || ""
+                        )}
                         </td>
 
                         <td>
                             ${escapeHtml(
-                                student.time || ""
-                            )}
+                            student.time || ""
+                        )}
                         </td>
 
                         <td>
                             ${escapeHtml(
-                                student.status || ""
-                            )}
+                            student.status || ""
+                        )}
                         </td>
 
                     </tr>
 
                 `;
 
-            }
-        );
+                    }
+                );
 
 
-        html += `
+                html += `
 
                     </tbody>
 
@@ -953,476 +898,476 @@ async function viewAttendance(
         `;
 
 
-        attendanceContainer.innerHTML =
-            html;
+                attendanceContainer.innerHTML =
+                    html;
 
 
-        // Scroll to selected meeting
-        document.getElementById(
-            "selectedSession"
-        ).scrollIntoView({
-            behavior: "smooth"
-        });
+                // Scroll to selected meeting
+                document.getElementById(
+                    "selectedSession"
+                ).scrollIntoView({
+                    behavior: "smooth"
+                });
 
 
-    } catch (error) {
+            } catch (error) {
 
-        alert(
-            error.message
-        );
+                alert(
+                    error.message
+                );
 
-    }
+            }
 
-}
-
-
-// =========================================================
-// DOWNLOAD SELECTED MEETING EXCEL
-// =========================================================
-
-async function downloadSelectedExcel() {
-
-    const sessionId =
-        document.getElementById(
-            "selectedSessionId"
-        ).textContent.trim();
+        }
 
 
-    const event =
-        document.getElementById(
-            "selectedEvent"
-        ).textContent.trim();
+        // =========================================================
+        // DOWNLOAD SELECTED MEETING EXCEL
+        // =========================================================
+
+        async function downloadSelectedExcel() {
+
+            const sessionId =
+                document.getElementById(
+                    "selectedSessionId"
+                ).textContent.trim();
 
 
-    if (!sessionId) {
-
-        alert(
-            "Please open a meeting first."
-        );
-
-        return;
-
-    }
+            const event =
+                document.getElementById(
+                    "selectedEvent"
+                ).textContent.trim();
 
 
-    try {
+            if (!sessionId) {
 
-        const response =
-            await fetch(
-                `${API_URL}/download/${encodeURIComponent(sessionId)}`,
-                {
+                alert(
+                    "Please open a meeting first."
+                );
 
-                    headers: {
+                return;
 
-                        "Authorization":
-                            `Bearer ${TOKEN}`
-
-                    }
-
-                }
-            );
-
-
-        if (!response.ok) {
-
-            let errorMessage =
-                "Download failed.";
+            }
 
 
             try {
 
+                const response =
+                    await fetch(
+                        `${API_URL}/download/${encodeURIComponent(sessionId)}`,
+                        {
+
+                            headers: {
+
+                                "Authorization":
+                                    `Bearer ${TOKEN}`
+
+                            }
+
+                        }
+                    );
+
+
+                if (!response.ok) {
+
+                    let errorMessage =
+                        "Download failed.";
+
+
+                    try {
+
+                        const data =
+                            await response.json();
+
+                        errorMessage =
+                            data.detail ||
+                            errorMessage;
+
+                    } catch (e) { }
+
+
+                    throw new Error(
+                        errorMessage
+                    );
+
+                }
+
+
+                const blob =
+                    await response.blob();
+
+
+                const url =
+                    window.URL.createObjectURL(
+                        blob
+                    );
+
+
+                const a =
+                    document.createElement(
+                        "a"
+                    );
+
+
+                a.href = url;
+
+
+                a.download =
+                    `${safeDownloadName(
+                        event
+                    )}.xlsx`;
+
+
+                document.body.appendChild(
+                    a
+                );
+
+
+                a.click();
+
+
+                a.remove();
+
+
+                window.URL.revokeObjectURL(
+                    url
+                );
+
+
+            } catch (error) {
+
+                alert(
+                    error.message
+                );
+
+            }
+
+        }
+
+
+        // =========================================================
+        // DELETE MEETING
+        // HEAD ONLY
+        // =========================================================
+
+        async function deleteSession(
+            sessionId,
+            eventName
+        ) {
+
+            if (ROLE !== "HEAD") {
+
+                alert(
+                    "Only Head can delete a meeting."
+                );
+
+                return;
+
+            }
+
+
+            const confirmed =
+                confirm(
+                    `Are you sure you want to delete "${eventName}"?\n\nThis will delete the meeting attendance data and its Excel file.`
+                );
+
+
+            if (!confirmed) {
+
+                return;
+
+            }
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        `${API_URL}/sessions/${encodeURIComponent(sessionId)}`,
+                        {
+
+                            method: "DELETE",
+
+                            headers: {
+
+                                "Authorization":
+                                    `Bearer ${TOKEN}`
+
+                            }
+
+                        }
+                    );
+
+
                 const data =
                     await response.json();
 
-                errorMessage =
-                    data.detail ||
-                    errorMessage;
 
-            } catch (e) {}
+                if (!response.ok) {
 
-
-            throw new Error(
-                errorMessage
-            );
-
-        }
-
-
-        const blob =
-            await response.blob();
-
-
-        const url =
-            window.URL.createObjectURL(
-                blob
-            );
-
-
-        const a =
-            document.createElement(
-                "a"
-            );
-
-
-        a.href = url;
-
-
-        a.download =
-            `${safeDownloadName(
-                event
-            )}.xlsx`;
-
-
-        document.body.appendChild(
-            a
-        );
-
-
-        a.click();
-
-
-        a.remove();
-
-
-        window.URL.revokeObjectURL(
-            url
-        );
-
-
-    } catch (error) {
-
-        alert(
-            error.message
-        );
-
-    }
-
-}
-
-
-// =========================================================
-// DELETE MEETING
-// HEAD ONLY
-// =========================================================
-
-async function deleteSession(
-    sessionId,
-    eventName
-) {
-
-    if (ROLE !== "HEAD") {
-
-        alert(
-            "Only Head can delete a meeting."
-        );
-
-        return;
-
-    }
-
-
-    const confirmed =
-        confirm(
-            `Are you sure you want to delete "${eventName}"?\n\nThis will delete the meeting attendance data and its Excel file.`
-        );
-
-
-    if (!confirmed) {
-
-        return;
-
-    }
-
-
-    try {
-
-        const response =
-            await fetch(
-                `${API_URL}/sessions/${encodeURIComponent(sessionId)}`,
-                {
-
-                    method: "DELETE",
-
-                    headers: {
-
-                        "Authorization":
-                            `Bearer ${TOKEN}`
-
-                    }
+                    throw new Error(
+                        data.detail ||
+                        "Could not delete meeting."
+                    );
 
                 }
-            );
 
 
-        const data =
-            await response.json();
+                // Hide selected session
+                document.getElementById(
+                    "selectedSession"
+                ).style.display =
+                    "none";
 
 
-        if (!response.ok) {
+                document.getElementById(
+                    "selectedAttendance"
+                ).innerHTML = "";
 
-            throw new Error(
-                data.detail ||
-                "Could not delete meeting."
-            );
+
+                alert(
+                    "Meeting deleted successfully."
+                );
+
+
+                // Refresh sessions
+                loadSessions();
+
+
+            } catch (error) {
+
+                alert(
+                    error.message
+                );
+
+            }
 
         }
 
 
-        // Hide selected session
-        document.getElementById(
-            "selectedSession"
-        ).style.display =
-            "none";
+        // =========================================================
+        // CREATE SESSION CREATOR
+        // =========================================================
+
+        async function createSessionCreator() {
+
+            if (ROLE !== "HEAD") {
+
+                return;
+
+            }
 
 
-        document.getElementById(
-            "selectedAttendance"
-        ).innerHTML = "";
+            const userId =
+                document.getElementById(
+                    "creatorId"
+                ).value.trim();
 
 
-        alert(
-            "Meeting deleted successfully."
-        );
+            const name =
+                document.getElementById(
+                    "creatorName"
+                ).value.trim();
 
 
-        // Refresh sessions
-        loadSessions();
+            const email =
+                document.getElementById(
+                    "creatorEmail"
+                ).value.trim();
 
 
-    } catch (error) {
-
-        alert(
-            error.message
-        );
-
-    }
-
-}
+            const password =
+                document.getElementById(
+                    "creatorPassword"
+                ).value;
 
 
-// =========================================================
-// CREATE SESSION CREATOR
-// =========================================================
-
-async function createSessionCreator() {
-
-    if (ROLE !== "HEAD") {
-
-        return;
-
-    }
+            const message =
+                document.getElementById(
+                    "creatorMessage"
+                );
 
 
-    const userId =
-        document.getElementById(
-            "creatorId"
-        ).value.trim();
+            if (
+                !userId ||
+                !name ||
+                !email ||
+                !password
+            ) {
 
+                message.innerHTML =
 
-    const name =
-        document.getElementById(
-            "creatorName"
-        ).value.trim();
-
-
-    const email =
-        document.getElementById(
-            "creatorEmail"
-        ).value.trim();
-
-
-    const password =
-        document.getElementById(
-            "creatorPassword"
-        ).value;
-
-
-    const message =
-        document.getElementById(
-            "creatorMessage"
-        );
-
-
-    if (
-        !userId ||
-        !name ||
-        !email ||
-        !password
-    ) {
-
-        message.innerHTML =
-
-            `<div class="error">
+                    `<div class="error">
                 Fill all fields.
             </div>`;
 
-        return;
+                return;
 
-    }
+            }
 
 
-    try {
+            try {
 
-        const response =
-            await fetch(
-                `${API_URL}/session-creators`,
-                {
+                const response =
+                    await fetch(
+                        `${API_URL}/session-creators`,
+                        {
 
-                    method: "POST",
+                            method: "POST",
 
-                    headers: {
+                            headers: {
 
-                        "Content-Type":
-                            "application/json",
+                                "Content-Type":
+                                    "application/json",
 
-                        "Authorization":
-                            `Bearer ${TOKEN}`
+                                "Authorization":
+                                    `Bearer ${TOKEN}`
 
-                    },
+                            },
 
-                    body:
-                        JSON.stringify({
+                            body:
+                                JSON.stringify({
 
-                            user_id:
-                                userId,
+                                    user_id:
+                                        userId,
 
-                            name:
-                                name,
+                                    name:
+                                        name,
 
-                            email:
-                                email,
+                                    email:
+                                        email,
 
-                            password:
-                                password
+                                    password:
+                                        password
 
-                        })
+                                })
+
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail ||
+                        "Could not give access."
+                    );
 
                 }
-            );
 
 
-        const data =
-            await response.json();
+                message.innerHTML =
 
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.detail ||
-                "Could not give access."
-            );
-
-        }
-
-
-        message.innerHTML =
-
-            `<div class="success">
+                    `<div class="success">
                 Session creation access granted.
             </div>`;
 
 
-        document.getElementById(
-            "creatorId"
-        ).value = "";
+                document.getElementById(
+                    "creatorId"
+                ).value = "";
 
 
-        document.getElementById(
-            "creatorName"
-        ).value = "";
+                document.getElementById(
+                    "creatorName"
+                ).value = "";
 
 
-        document.getElementById(
-            "creatorEmail"
-        ).value = "";
+                document.getElementById(
+                    "creatorEmail"
+                ).value = "";
 
 
-        document.getElementById(
-            "creatorPassword"
-        ).value = "";
+                document.getElementById(
+                    "creatorPassword"
+                ).value = "";
 
 
-        loadCreators();
+                loadCreators();
 
 
-    } catch (error) {
+            } catch (error) {
 
-        message.innerHTML =
+                message.innerHTML =
 
-            `<div class="error">
+                    `<div class="error">
                 ${error.message}
             </div>`;
 
-    }
+            }
 
-}
-
-
-// =========================================================
-// LOAD SESSION CREATORS
-// =========================================================
-
-async function loadCreators() {
-
-    if (ROLE !== "HEAD") {
-
-        return;
-
-    }
+        }
 
 
-    try {
+        // =========================================================
+        // LOAD SESSION CREATORS
+        // =========================================================
 
-        const response =
-            await fetch(
-                `${API_URL}/session-creators`,
-                {
+        async function loadCreators() {
 
-                    headers: {
+            if (ROLE !== "HEAD") {
 
-                        "Authorization":
-                            `Bearer ${TOKEN}`
+                return;
 
-                    }
+            }
+
+
+            try {
+
+                const response =
+                    await fetch(
+                        `${API_URL}/session-creators`,
+                        {
+
+                            headers: {
+
+                                "Authorization":
+                                    `Bearer ${TOKEN}`
+
+                            }
+
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                const container =
+                    document.getElementById(
+                        "creatorsList"
+                    );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail ||
+                        "Could not load session creators."
+                    );
 
                 }
-            );
 
 
-        const data =
-            await response.json();
+                if (!data.length) {
+
+                    container.innerHTML =
+                        "<p>No authorized members.</p>";
+
+                    return;
+
+                }
 
 
-        const container =
-            document.getElementById(
-                "creatorsList"
-            );
+                container.innerHTML =
 
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.detail ||
-                "Could not load session creators."
-            );
-
-        }
-
-
-        if (!data.length) {
-
-            container.innerHTML =
-                "<p>No authorized members.</p>";
-
-            return;
-
-        }
-
-
-        container.innerHTML =
-
-            data.map(
-                user => `
+                    data.map(
+                        user => `
 
                 <div
                     class="student-row"
@@ -1438,8 +1383,8 @@ async function loadCreators() {
 
                         <strong>
                             ${escapeHtml(
-                                user.name
-                            )}
+                            user.name
+                        )}
                         </strong>
 
                         <br>
@@ -1465,18 +1410,17 @@ async function loadCreators() {
                     </div>
 
 
-                    ${
-                        user.active === "YES"
+                    ${user.active === "YES"
 
-                        ?
+                                ?
 
-                        `
+                                `
                         <button
                             onclick="
                                 revokeAccess(
                                     '${escapeJs(
-                                        user.user_id
-                                    )}'
+                                    user.user_id
+                                )}'
                                 )
                             "
                         >
@@ -1484,263 +1428,263 @@ async function loadCreators() {
                         </button>
                         `
 
-                        :
+                                :
 
-                        ""
-                    }
+                                ""
+                            }
 
                 </div>
 
             `
-            ).join("");
+                    ).join("");
 
 
-    } catch (error) {
+            } catch (error) {
 
-        document.getElementById(
-            "creatorsList"
-        ).innerHTML =
+                document.getElementById(
+                    "creatorsList"
+                ).innerHTML =
 
-            `<div class="error">
+                    `<div class="error">
                 ${error.message}
             </div>`;
 
-    }
-
-}
-
-
-// =========================================================
-// REVOKE ACCESS
-// =========================================================
-
-async function revokeAccess(
-    userId
-) {
-
-    if (
-        !confirm(
-            "Are you sure you want to revoke this access?"
-        )
-    ) {
-
-        return;
-
-    }
-
-
-    try {
-
-        const response =
-            await fetch(
-                `${API_URL}/session-creators/${encodeURIComponent(userId)}`,
-                {
-
-                    method: "DELETE",
-
-                    headers: {
-
-                        "Authorization":
-                            `Bearer ${TOKEN}`
-
-                    }
-
-                }
-            );
-
-
-        const data =
-            await response.json();
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.detail ||
-                "Could not revoke access."
-            );
+            }
 
         }
 
 
-        loadCreators();
+        // =========================================================
+        // REVOKE ACCESS
+        // =========================================================
+
+        async function revokeAccess(
+            userId
+        ) {
+
+            if (
+                !confirm(
+                    "Are you sure you want to revoke this access?"
+                )
+            ) {
+
+                return;
+
+            }
 
 
-    } catch (error) {
+            try {
 
-        alert(
-            error.message
-        );
+                const response =
+                    await fetch(
+                        `${API_URL}/session-creators/${encodeURIComponent(userId)}`,
+                        {
 
-    }
+                            method: "DELETE",
 
-}
+                            headers: {
+
+                                "Authorization":
+                                    `Bearer ${TOKEN}`
+
+                            }
+
+                        }
+                    );
 
 
-// =========================================================
-// LOGOUT
-// =========================================================
+                const data =
+                    await response.json();
 
-async function logout() {
 
-    try {
+                if (!response.ok) {
 
-        await fetch(
-            `${API_URL}/logout`,
-            {
-
-                method: "POST",
-
-                headers: {
-
-                    "Authorization":
-                        `Bearer ${TOKEN}`
+                    throw new Error(
+                        data.detail ||
+                        "Could not revoke access."
+                    );
 
                 }
 
+
+                loadCreators();
+
+
+            } catch (error) {
+
+                alert(
+                    error.message
+                );
+
             }
-        );
 
-    } catch (error) {}
-
-
-    sessionStorage.clear();
+        }
 
 
-    window.location.href =
-        "index.html";
+        // =========================================================
+        // LOGOUT
+        // =========================================================
 
-}
+        async function logout() {
 
+            try {
 
-// =========================================================
-// HTML SAFETY
-// =========================================================
+                await fetch(
+                    `${API_URL}/logout`,
+                    {
 
-function escapeHtml(
-    value
-) {
+                        method: "POST",
 
-    if (
-        value === null ||
-        value === undefined
-    ) {
+                        headers: {
 
-        return "";
+                            "Authorization":
+                                `Bearer ${TOKEN}`
 
-    }
+                        }
 
+                    }
+                );
 
-    return String(value)
-
-        .replace(
-            /&/g,
-            "&amp;"
-        )
-
-        .replace(
-            /</g,
-            "&lt;"
-        )
-
-        .replace(
-            />/g,
-            "&gt;"
-        )
-
-        .replace(
-            /"/g,
-            "&quot;"
-        )
-
-        .replace(
-            /'/g,
-            "&#039;"
-        );
-
-}
+            } catch (error) { }
 
 
-// =========================================================
-// JAVASCRIPT STRING SAFETY
-// =========================================================
-
-function escapeJs(
-    value
-) {
-
-    if (
-        value === null ||
-        value === undefined
-    ) {
-
-        return "";
-
-    }
+            sessionStorage.clear();
 
 
-    return String(value)
+            window.location.href =
+                "index.html";
 
-        .replace(
-            /\\/g,
-            "\\\\"
-        )
-
-        .replace(
-            /'/g,
-            "\\'"
-        )
-
-        .replace(
-            /"/g,
-            '\\"'
-        );
-
-}
+        }
 
 
-// =========================================================
-// DOWNLOAD FILE NAME
-// =========================================================
+        // =========================================================
+        // HTML SAFETY
+        // =========================================================
 
-function safeDownloadName(
-    value
-) {
+        function escapeHtml(
+            value
+        ) {
 
-    return String(
-        value || "Meeting"
-    )
+            if (
+                value === null ||
+                value === undefined
+            ) {
 
-    .replace(
-        /[<>:"/\\|?*]+/g,
-        "_"
-    )
+                return "";
 
-    .replace(
-        /\s+/g,
-        "_"
-    );
-
-}
+            }
 
 
-// =========================================================
-// INITIAL LOAD
-// =========================================================
+            return String(value)
 
-if (
-    ROLE === "HEAD"
-) {
+                .replace(
+                    /&/g,
+                    "&amp;"
+                )
 
-    loadCreators();
+                .replace(
+                    /</g,
+                    "&lt;"
+                )
 
-}
+                .replace(
+                    />/g,
+                    "&gt;"
+                )
+
+                .replace(
+                    /"/g,
+                    "&quot;"
+                )
+
+                .replace(
+                    /'/g,
+                    "&#039;"
+                );
+
+        }
 
 
-loadSessions();
+        // =========================================================
+        // JAVASCRIPT STRING SAFETY
+        // =========================================================
+
+        function escapeJs(
+            value
+        ) {
+
+            if (
+                value === null ||
+                value === undefined
+            ) {
+
+                return "";
+
+            }
 
 
-</script>
+            return String(value)
+
+                .replace(
+                    /\\/g,
+                    "\\\\"
+                )
+
+                .replace(
+                    /'/g,
+                    "\\'"
+                )
+
+                .replace(
+                    /"/g,
+                    '\\"'
+                );
+
+        }
+
+
+        // =========================================================
+        // DOWNLOAD FILE NAME
+        // =========================================================
+
+        function safeDownloadName(
+            value
+        ) {
+
+            return String(
+                value || "Meeting"
+            )
+
+                .replace(
+                    /[<>:"/\\|?*]+/g,
+                    "_"
+                )
+
+                .replace(
+                    /\s+/g,
+                    "_"
+                );
+
+        }
+
+
+        // =========================================================
+        // INITIAL LOAD
+        // =========================================================
+
+        if (
+            ROLE === "HEAD"
+        ) {
+
+            loadCreators();
+
+        }
+
+
+        loadSessions();
+
+
+    </script>
 
 
 </body>
