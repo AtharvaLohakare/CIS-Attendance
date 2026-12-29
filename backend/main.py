@@ -712,7 +712,7 @@ def mark_attendance(
         )
 
     # Keep the separate per-session Excel report feature.
-    generate_session_excel(db, session)
+    # generate_session_excel(db, session)
 
     return {
     "message": "Attendance marked successfully",
