@@ -2,128 +2,394 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registered Students</title>
-
     <link rel="stylesheet" href="style.css">
 
+    <style>
+        .students-page {
+            width: min(94%, 1150px);
+            margin: 35px auto;
+        }
+
+        .page-heading {
+            margin-bottom: 25px;
+        }
+
+        .page-heading h1 {
+            margin-bottom: 6px;
+        }
+
+        .page-heading p {
+            margin-top: 0;
+        }
+
+        .student-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .student-count {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 17px 22px;
+            box-shadow: var(--shadow);
+            min-width: 180px;
+        }
+
+        .student-count span {
+            display: block;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .student-count strong {
+            display: block;
+            color: var(--primary);
+            font-size: 28px;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 220px;
+            max-width: 420px;
+        }
+
+        .search-box input {
+            margin: 0;
+            background: white;
+        }
+
+        .students-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .student-card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            min-width: 0;
+            padding: 20px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            transition: 0.2s ease;
+        }
+
+        .student-card:hover {
+            transform: translateY(-3px);
+            border-color: #c8d5fb;
+        }
+
+        .student-avatar {
+            width: 52px;
+            height: 52px;
+            min-width: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 14px;
+            background: #edf2ff;
+            color: var(--primary);
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .student-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .student-info h3 {
+            margin: 0 0 5px;
+            font-size: 16px;
+            overflow-wrap: anywhere;
+        }
+
+        .student-info p {
+            margin: 3px 0;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .student-card .btn {
+            flex-shrink: 0;
+            margin: 0;
+            padding: 10px 14px;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            padding: 45px 20px;
+            text-align: center;
+            background: white;
+            border: 1px dashed var(--border);
+            border-radius: 16px;
+            color: var(--muted);
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 700px) {
+            .students-page {
+                width: 92%;
+                margin: 24px auto;
+            }
+
+            .students-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .student-summary {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .student-count {
+                width: 100%;
+            }
+
+            .search-box {
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .student-card {
+                flex-wrap: wrap;
+            }
+
+            .student-card .btn {
+                width: 100%;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<div id="navbar-container"></div>
+    <div id="navbar-container"></div>
 
-<script>
-fetch("navbar.html")
-    .then(response => {
-        if (!response.ok) {
-            throw new Error("Navbar could not load");
-        }
-        return response.text();
-    })
-    .then(html => {
-        document.getElementById("navbar-container").innerHTML = html;
+    <script>
+        fetch("navbar.html")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Navbar could not load");
+                }
+                return response.text();
+            })
+            .then(html => {
+                const container = document.getElementById("navbar-container");
+                container.innerHTML = html;
 
-        const scripts = document
-            .getElementById("navbar-container")
-            .querySelectorAll("script");
+                container.querySelectorAll("script").forEach(oldScript => {
+                    const newScript = document.createElement("script");
+                    newScript.textContent = oldScript.textContent;
+                    oldScript.replaceWith(newScript);
+                });
+            })
+            .catch(error => console.error(error));
+    </script>
 
-        scripts.forEach(oldScript => {
-            const newScript = document.createElement("script");
-            newScript.textContent = oldScript.textContent;
-            oldScript.replaceWith(newScript);
-        });
-    })
-    .catch(error => console.error(error));
-</script>
+    <main class="students-page">
 
-
-<div class="container">
-
-    <h1>Registered Students</h1>
-
-
-    <div class="card">
-
-        <h2>
-            Total Students:
-            <span id="count">0</span>
-        </h2>
-
-        <div id="studentList">
-            Loading...
+        <div class="page-heading">
+            <h1>Registered Students</h1>
+            <p>View student details and access their QR codes.</p>
         </div>
 
-    </div>
+        <div class="student-summary">
 
-</div>
+            <div class="student-count">
+                <span>Total Registered Students</span>
+                <strong id="count">0</strong>
+            </div>
 
+            <div class="search-box">
+                <input type="search" id="studentSearch" placeholder="Search by name, student ID or email..."
+                    aria-label="Search registered students">
+            </div>
 
-<script>
-const API_URL = "http://127.0.0.1:8000";
+        </div>
 
-async function loadStudents() {
-    const list = document.getElementById("studentList");
-    const count = document.getElementById("count");
+        <div id="studentList" class="students-grid">
+            <div class="empty-state">Loading students...</div>
+        </div>
 
-    try {
-        const response = await fetch(API_URL + "/students", {
-            headers: {
-                "Authorization": "Bearer " + sessionStorage.getItem("authToken")
+        
+
+    </main>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        let allStudents = [];
+
+        function displayStudents(students) {
+            const list = document.getElementById("studentList");
+
+            list.innerHTML = "";
+
+            if (students.length === 0) {
+                list.innerHTML = `
+            <div class="empty-state">
+                No students found.
+            </div>
+        `;
+                return;
             }
-        });
 
-        if (!response.ok) {
-            throw new Error("API error: " + response.status);
+            students.forEach(function (student) {
+
+                const card = document.createElement("div");
+                card.className = "student-card";
+
+                const avatar = document.createElement("div");
+                avatar.className = "student-avatar";
+
+                const nameText = student.name || "Unknown";
+                avatar.textContent = nameText
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map(part => part.charAt(0).toUpperCase())
+                    .join("");
+
+                const details = document.createElement("div");
+                details.className = "student-info";
+
+                const name = document.createElement("h3");
+                name.textContent = nameText;
+
+                const studentId = document.createElement("p");
+                studentId.textContent =
+                    "Student ID: " + (student.student_id || "-");
+
+                const email = document.createElement("p");
+                email.textContent =
+                    student.email || "No email available";
+
+                details.appendChild(name);
+                details.appendChild(studentId);
+                details.appendChild(email);
+
+                const qr = document.createElement("button");
+                qr.className = "btn";
+                qr.textContent = "View QR";
+
+                qr.addEventListener("click", async function () {
+
+                    const newTab = window.open("about:blank", "_blank");
+
+                    if (!newTab) {
+                        alert("Please allow pop-ups to view QR codes.");
+                        return;
+                    }
+
+                    try {
+                        const response = await fetch(
+                            API_URL + "/qr/" +
+                            encodeURIComponent(student.student_id),
+                            {
+                                headers: {
+                                    "Authorization": "Bearer " +
+                                        sessionStorage.getItem("authToken")
+                                }
+                            }
+                        );
+
+                        if (!response.ok) {
+                            throw new Error("Could not load QR code.");
+                        }
+
+                        const imageBlob = await response.blob();
+                        const imageUrl = URL.createObjectURL(imageBlob);
+
+                        newTab.location.href = imageUrl;
+
+                    } catch (error) {
+                        newTab.close();
+                        alert(error.message);
+                    }
+                });
+
+                card.appendChild(avatar);
+                card.appendChild(details);
+                card.appendChild(qr);
+
+                list.appendChild(card);
+            });
         }
 
-        const students = await response.json();
+        async function loadStudents() {
 
-        count.textContent = students.length;
-        list.innerHTML = "";
+            const list = document.getElementById("studentList");
+            const count = document.getElementById("count");
 
-        if (students.length === 0) {
-            list.textContent = "No students registered yet.";
-            return;
+            try {
+
+                const response = await fetch(API_URL + "/students", {
+                    headers: {
+                        "Authorization": "Bearer " +
+                            sessionStorage.getItem("authToken")
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error("API error: " + response.status);
+                }
+
+                const students = await response.json();
+
+                allStudents = students;
+
+                count.textContent = students.length;
+
+                displayStudents(allStudents);
+
+            } catch (error) {
+
+                console.error("Student loading error:", error);
+
+                list.innerHTML = `
+            <div class="empty-state">
+                Cannot load students. Please check your login and backend.
+            </div>
+        `;
+            }
         }
 
-        students.forEach(function(student) {
-            const row = document.createElement("div");
-            row.className = "student-row";
+        document.getElementById("studentSearch").addEventListener(
+            "input",
+            function () {
 
-            const details = document.createElement("div");
-            const name = document.createElement("strong");
-            name.textContent = student.name || "-";
+                const search = this.value.toLowerCase().trim();
 
-            details.appendChild(name);
-            details.appendChild(document.createElement("br"));
-            details.append("Student ID: " + (student.student_id || "-"));
-            details.appendChild(document.createElement("br"));
-            details.append("Email: " + (student.email || "-"));
+                const filteredStudents = allStudents.filter(student => {
 
-            const qr = document.createElement("a");
-            qr.href = API_URL + "/qr/" + encodeURIComponent(student.student_id);
-            qr.target = "_blank";
-            qr.className = "btn";
-            qr.textContent = "View QR";
+                    return (
+                        (student.name || "").toLowerCase().includes(search) ||
+                        (student.student_id || "").toLowerCase().includes(search) ||
+                        (student.email || "").toLowerCase().includes(search)
+                    );
 
-            row.appendChild(details);
-            row.appendChild(qr);
-            list.appendChild(row);
-        });
+                });
 
-    } catch (error) {
-        console.error("Student loading error:", error);
-        list.innerHTML = '<div class="error">Cannot load students. Please check your login and backend.</div>';
-    }
-}
+                displayStudents(filteredStudents);
+            }
+        );
 
-loadStudents();
-</script>
+        loadStudents();
+    </script>
+
+</body>
+
+</html>
