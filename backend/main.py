@@ -16,7 +16,7 @@ from openpyxl.utils import get_column_letter
 
 from database import get_db
 from models import User, Student, Session as MeetingSession, Attendance
-
+from datetime import datetime
 import qrcode
 import secrets
 import hashlib
@@ -207,12 +207,13 @@ class LoginRequest(BaseModel):
 
 
 class StudentCreate(BaseModel):
-    student_id: str
     name: str
     roll_no: str = ""
     section: str = ""
     branch: str = ""
     email: str = ""
+    academic_year: str
+    committee_role: str
     password: str
 
 
@@ -369,7 +370,32 @@ def register_student(
             detail="Only Head can register students"
         )
 
-    student_id = data.student_id.strip()
+    # Automatically generate IEEE CS Student ID
+    prefix = f"CIS{datetime.now().year}"
+
+    existing_ids = db.query(Student.student_id).filter(
+        Student.student_id.like(f"{prefix}%")
+    ).all()
+
+    numbers = []
+
+    for row in existing_ids:
+        existing_id = row[0]
+        suffix = existing_id[len(prefix):]
+
+        if suffix.isdigit():
+            numbers.append(int(suffix))
+
+    next_number = max(numbers, default=0) + 1
+    student_id = f"{prefix}{next_number:03d}"
+
+    # Ensure the generated ID is not already used
+    while (
+        db.query(Student).filter(Student.student_id == student_id).first()
+        or db.query(User).filter(User.user_id == student_id).first()
+    ):
+        next_number += 1
+        student_id = f"{prefix}{next_number:03d}"
 
     if not student_id:
         raise HTTPException(
@@ -406,6 +432,8 @@ def register_student(
         section=data.section,
         branch=data.branch,
         email=data.email,
+        academic_year=data.academic_year,
+        committee_role=data.committee_role,
         password_hash=password_hash,
         qr_token=qr_token,
         registered_date=today
@@ -478,6 +506,8 @@ def get_students(
             "section": student.section,
             "branch": student.branch,
             "email": student.email,
+            "academic_year": student.academic_year,
+            "committee_role": student.committee_role,
             "registered_date": student.registered_date
         }
         for student in students
@@ -1103,6 +1133,8 @@ def my_profile(
         "section": student.section,
         "branch": student.branch,
         "email": student.email,
+        "academic_year": student.academic_year,
+        "committee_role": student.committee_role,
         "registered_date": student.registered_date
     }
 

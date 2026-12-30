@@ -10,268 +10,256 @@
 
 <body>
 
-<div id="navbar-container"></div>
+    <div id="navbar-container"></div>
 
-<script>
-fetch("navbar.html")
-    .then(response => {
-        if (!response.ok) {
-            throw new Error("Navbar could not load");
+    <script>
+        fetch("navbar.html")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Navbar could not load");
+                }
+                return response.text();
+            })
+            .then(html => {
+                document.getElementById("navbar-container").innerHTML = html;
+
+                const scripts = document
+                    .getElementById("navbar-container")
+                    .querySelectorAll("script");
+
+                scripts.forEach(oldScript => {
+                    const newScript = document.createElement("script");
+                    newScript.textContent = oldScript.textContent;
+                    oldScript.replaceWith(newScript);
+                });
+            })
+            .catch(error => console.error(error));
+    </script>
+
+
+    <div class="container">
+
+        <div class="card">
+
+            <h1>Register Student</h1>
+
+            <p>
+                Head can register students and create their permanent QR.
+            </p>
+
+            <input id="studentId" placeholder="Attendance ID / Student ID">
+
+            <input id="name" placeholder="Student Name">
+
+            <input id="rollNo" placeholder="Roll No.">
+
+            <input id="section" placeholder="Section">
+
+            <input id="branch" placeholder="Branch">
+
+            <input id="email" type="email" placeholder="Email">
+
+            <label>Academic Year</label>
+            <select id="academicYear" required>
+                <option value="">Select Academic Year</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+            </select>
+
+            <label>IEEE CS Committee Position</label>
+            <select id="committeeRole" required>
+                <option value="">Select Committee Position</option>
+                <option value="Role 1">Role 1</option>
+                <option value="Role 2">Role 2</option>
+                <option value="Role 3">Role 3</option>
+            </select>
+
+            <input id="password" type="password" placeholder="Create Student Password">
+
+            <button id="registerBtn" onclick="registerStudent()">
+                Register Student
+            </button>
+
+            <div id="message"></div>
+
+        </div>
+
+
+        <div id="qrResult" class="qr-result" style="display: none;">
+
+            <h2>Student Registered Successfully</h2>
+
+            <p>
+                This QR is permanent for this student.
+            </p>
+
+            <img id="qrImage" alt="Student QR">
+
+            <p id="studentInfo"></p>
+
+            <a id="downloadQR" class="btn" download>
+                Download QR
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        const API_URL = "http://127.0.0.1:8000";
+
+        const token =
+            sessionStorage.getItem("authToken");
+
+        const role =
+            sessionStorage.getItem("userRole");
+
+
+        /* Only HEAD can access this page */
+
+        if (!token || role !== "HEAD") {
+
+            window.location.href = "index.html";
+
         }
-        return response.text();
-    })
-    .then(html => {
-        document.getElementById("navbar-container").innerHTML = html;
-
-        const scripts = document
-            .getElementById("navbar-container")
-            .querySelectorAll("script");
-
-        scripts.forEach(oldScript => {
-            const newScript = document.createElement("script");
-            newScript.textContent = oldScript.textContent;
-            oldScript.replaceWith(newScript);
-        });
-    })
-    .catch(error => console.error(error));
-</script>
 
 
-<div class="container">
+        /* =========================================
+           REGISTER STUDENT
+        ========================================= */
 
-    <div class="card">
+        async function registerStudent() {
 
-        <h1>Register Student</h1>
+            const studentId =
+                document.getElementById("studentId").value.trim();
 
-        <p>
-            Head can register students and create their permanent QR.
-        </p>
+            const name =
+                document.getElementById("name").value.trim();
 
-        <input
-            id="studentId"
-            placeholder="Attendance ID / Student ID"
-        >
+            const rollNo =
+                document.getElementById("rollNo").value.trim();
 
-        <input
-            id="name"
-            placeholder="Student Name"
-        >
+            const section =
+                document.getElementById("section").value.trim();
 
-        <input
-            id="rollNo"
-            placeholder="Roll No."
-        >
+            const branch =
+                document.getElementById("branch").value.trim();
 
-        <input
-            id="section"
-            placeholder="Section"
-        >
-
-        <input
-            id="branch"
-            placeholder="Branch"
-        >
-
-        <input
-            id="email"
-            type="email"
-            placeholder="Email"
-        >
-
-        <input
-            id="password"
-            type="password"
-            placeholder="Create Student Password"
-        >
-
-        <button id="registerBtn" onclick="registerStudent()">
-            Register Student
-        </button>
-
-        <div id="message"></div>
-
-    </div>
+            const email =
+                document.getElementById("email").value.trim();
 
 
-    <div
-        id="qrResult"
-        class="qr-result"
-        style="display: none;"
-    >
+            const academicYear = document.getElementById("academicYear").value;
+            const committeeRole = document.getElementById("committeeRole").value;
 
-        <h2>Student Registered Successfully</h2>
+            const password =
+                document.getElementById("password").value;
 
-        <p>
-            This QR is permanent for this student.
-        </p>
+            const message =
+                document.getElementById("message");
 
-        <img
-            id="qrImage"
-            alt="Student QR"
-        >
-
-        <p id="studentInfo"></p>
-
-        <a
-            id="downloadQR"
-            class="btn"
-            download
-        >
-            Download QR
-        </a>
-
-    </div>
-
-</div>
+            const button =
+                document.getElementById("registerBtn");
 
 
-<script>
+            /* Validation */
 
-const API_URL = "http://127.0.0.1:8000";
+            if (
+                !studentId ||
+                !name ||
+                !rollNo ||
+                !section ||
+                !branch ||
+                !email ||
+                !password
+            ) {
 
-const token =
-    sessionStorage.getItem("authToken");
-
-const role =
-    sessionStorage.getItem("userRole");
-
-
-/* Only HEAD can access this page */
-
-if (!token || role !== "HEAD") {
-
-    window.location.href = "index.html";
-
-}
-
-
-/* =========================================
-   REGISTER STUDENT
-========================================= */
-
-async function registerStudent() {
-
-    const studentId =
-        document.getElementById("studentId").value.trim();
-
-    const name =
-        document.getElementById("name").value.trim();
-
-    const rollNo =
-        document.getElementById("rollNo").value.trim();
-
-    const section =
-        document.getElementById("section").value.trim();
-
-    const branch =
-        document.getElementById("branch").value.trim();
-
-    const email =
-        document.getElementById("email").value.trim();
-
-    const password =
-        document.getElementById("password").value;
-
-    const message =
-        document.getElementById("message");
-
-    const button =
-        document.getElementById("registerBtn");
-
-
-    /* Validation */
-
-    if (
-        !studentId ||
-        !name ||
-        !rollNo ||
-        !section ||
-        !branch ||
-        !email ||
-        !password
-    ) {
-
-        message.innerHTML = `
+                message.innerHTML = `
             <div class="error">
                 Please fill all fields.
             </div>
         `;
 
-        return;
-    }
+                return;
+            }
 
 
-    button.disabled = true;
-    button.textContent = "Registering...";
+            button.disabled = true;
+            button.textContent = "Registering...";
 
 
-    try {
+            try {
 
-        const response =
-            await fetch(
-                `${API_URL}/students`,
-                {
-                    method: "POST",
+                const response =
+                    await fetch(
+                        `${API_URL}/students`,
+                        {
+                            method: "POST",
 
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${token}`
-                    },
+                            headers: {
+                                "Content-Type": "application/json",
+                                "Authorization": `Bearer ${token}`
+                            },
 
-                    body: JSON.stringify({
-                        student_id: studentId,
-                        name: name,
-                        roll_no: rollNo,
-                        section: section,
-                        branch: branch,
-                        email: email,
-                        password: password
-                    })
+                            body: JSON.stringify({
+                                name: name,
+                                roll_no: rollNo,
+                                section: section,
+                                branch: branch,
+                                email: email,
+                                academic_year: academicYear,
+                                committee_role: committeeRole,
+                                password: password
+                            })
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.detail ||
+                        "Student registration failed."
+                    );
+
                 }
-            );
 
 
-        const data =
-            await response.json();
+                /* Success */
 
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.detail ||
-                "Student registration failed."
-            );
-
-        }
-
-
-        /* Success */
-
-        message.innerHTML = `
+                message.innerHTML = `
             <div class="success">
                 ✅ Student registered successfully.
             </div>
         `;
 
 
-        /* QR URL */
+                /* QR URL */
 
-        const qrUrl =
-            `${API_URL}/qr/${encodeURIComponent(data.student_id)}`;
-
-
-        /* Show QR */
-
-        document.getElementById("qrImage").src =
-            qrUrl;
-
-        document.getElementById("downloadQR").href =
-            qrUrl;
+                const qrUrl =
+                    `${API_URL}/qr/${encodeURIComponent(data.student_id)}`;
 
 
-        /* Student information */
+                /* Show QR */
 
-        document.getElementById("studentInfo").innerHTML = `
+                document.getElementById("qrImage").src =
+                    qrUrl;
+
+                document.getElementById("downloadQR").href =
+                    qrUrl;
+
+
+                /* Student information */
+
+                document.getElementById("studentInfo").innerHTML = `
 
             <strong>Name:</strong>
             ${data.name || name}
@@ -299,81 +287,82 @@ async function registerStudent() {
         `;
 
 
-        /* Display QR section */
+                /* Display QR section */
 
-        document.getElementById("qrResult").style.display =
-            "block";
-
-
-        /* Clear form */
-
-        document.getElementById("studentId").value = "";
-        document.getElementById("name").value = "";
-        document.getElementById("rollNo").value = "";
-        document.getElementById("section").value = "";
-        document.getElementById("branch").value = "";
-        document.getElementById("email").value = "";
-        document.getElementById("password").value = "";
+                document.getElementById("qrResult").style.display =
+                    "block";
 
 
-    } catch (error) {
+                /* Clear form */
 
-        console.error(
-            "Registration Error:",
-            error
-        );
+                document.getElementById("studentId").value = "";
+                document.getElementById("name").value = "";
+                document.getElementById("rollNo").value = "";
+                document.getElementById("section").value = "";
+                document.getElementById("branch").value = "";
+                document.getElementById("email").value = "";
+                document.getElementById("password").value = "";
 
-        message.innerHTML = `
+
+            } catch (error) {
+
+                console.error(
+                    "Registration Error:",
+                    error
+                );
+
+                message.innerHTML = `
             <div class="error">
                 ❌ ${error.message}
             </div>
         `;
 
-    }
-
-
-    button.disabled = false;
-    button.textContent = "Register Student";
-
-}
-
-
-/* =========================================
-   LOGOUT
-========================================= */
-
-async function logout() {
-
-    try {
-
-        await fetch(
-            `${API_URL}/logout`,
-            {
-                method: "POST",
-
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
             }
-        );
-
-    } catch (error) {
-
-        console.log(
-            "Logout error:",
-            error
-        );
-
-    }
 
 
-    sessionStorage.clear();
+            button.disabled = false;
+            button.textContent = "Register Student";
 
-    window.location.href = "index.html";
+        }
 
-}
 
-</script>
+        /* =========================================
+           LOGOUT
+        ========================================= */
+
+        async function logout() {
+
+            try {
+
+                await fetch(
+                    `${API_URL}/logout`,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    }
+                );
+
+            } catch (error) {
+
+                console.log(
+                    "Logout error:",
+                    error
+                );
+
+            }
+
+
+            sessionStorage.clear();
+
+            window.location.href = "index.html";
+
+        }
+
+    </script>
 
 </body>
+
 </html>

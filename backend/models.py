@@ -24,6 +24,8 @@ class Student(Base):
     section = Column(String)
     branch = Column(String)
     email = Column(String)
+    academic_year = Column(String)
+    committee_role = Column(String)
     password_hash = Column(String)
     qr_token = Column(String)
     registered_date = Column(String)
