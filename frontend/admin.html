@@ -242,19 +242,31 @@
         `;
 
 
-                /* QR URL */
+                /* Load QR using authentication */
 
-                const qrUrl =
-                    `${API_URL}/qr/${encodeURIComponent(data.student_id)}`;
+const qrResponse = await fetch(
+    `${API_URL}/qr/${encodeURIComponent(data.student_id)}`,
+    {
+        headers: {
+            "Authorization": `Bearer ${token}`
+        }
+    }
+);
 
+if (!qrResponse.ok) {
+    throw new Error("Student registered, but QR could not be loaded.");
+}
 
-                /* Show QR */
+const qrBlob = await qrResponse.blob();
+const qrObjectUrl = URL.createObjectURL(qrBlob);
 
-                document.getElementById("qrImage").src =
-                    qrUrl;
+/* Show QR */
 
-                document.getElementById("downloadQR").href =
-                    qrUrl;
+document.getElementById("qrImage").src = qrObjectUrl;
+
+const downloadLink = document.getElementById("downloadQR");
+downloadLink.href = qrObjectUrl;
+downloadLink.download = `${data.student_id}.png`;
 
 
                 /* Student information */
@@ -282,7 +294,17 @@
             <br>
 
             <strong>Attendance ID:</strong>
-            ${data.student_id}
+${data.student_id}
+
+<br>
+
+<strong>Academic Year:</strong>
+${academicYear}
+
+<br>
+
+<strong>Committee Position:</strong>
+${committeeRole}
 
         `;
 
