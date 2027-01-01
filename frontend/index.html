@@ -41,6 +41,50 @@
         >
             Login
         </button>
+        <p style="text-align:center;">
+    <a href="#" onclick="showForgotPassword(); return false;">
+        Forgot Password?
+    </a>
+</p>
+
+<div id="forgotPanel" style="display:none; margin-top:20px;">
+
+    <h3>Reset Your Password</h3>
+
+    <input
+        type="text"
+        id="resetStudentId"
+        placeholder="IEEE CS Student ID"
+    >
+
+    <button onclick="requestResetOTP()" style="width:100%;">
+        Send OTP
+    </button>
+
+    <div id="otpPanel" style="display:none;">
+
+        <input
+            type="text"
+            id="resetOTP"
+            placeholder="Enter 6-digit OTP"
+            maxlength="6"
+        >
+
+        <input
+            type="password"
+            id="newPassword"
+            placeholder="Enter new password (minimum 8 characters)"
+        >
+
+        <button onclick="submitPasswordReset()" style="width:100%;">
+            Reset Password
+        </button>
+
+    </div>
+
+    <div id="resetMessage"></div>
+
+</div>
 
         <div id="message"></div>
 
@@ -182,6 +226,94 @@ async function login() {
     }
 
 }
+
+
+
+let resetRequestId = "";
+
+function showForgotPassword() {
+    document.getElementById("forgotPanel").style.display = "block";
+    document.getElementById("otpPanel").style.display = "none";
+    document.getElementById("resetMessage").innerHTML = "";
+}
+
+async function requestResetOTP() {
+    const studentId = document.getElementById("resetStudentId").value.trim();
+    const message = document.getElementById("resetMessage");
+
+    if (!studentId) {
+        message.textContent = "Enter your IEEE CS Student ID.";
+        return;
+    }
+
+    message.textContent = "Sending verification code...";
+
+    try {
+        const response = await fetch(`${API_URL}/forgot-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ student_id: studentId })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Could not send OTP.");
+        }
+
+        resetRequestId = data.request_id;
+        document.getElementById("otpPanel").style.display = "block";
+        message.textContent = "If your account exists, an OTP has been sent to your registered email. Check your inbox and spam folder.";
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+async function submitPasswordReset() {
+    const studentId = document.getElementById("resetStudentId").value.trim();
+    const otp = document.getElementById("resetOTP").value.trim();
+    const newPassword = document.getElementById("newPassword").value;
+    const message = document.getElementById("resetMessage");
+
+    if (!otp || !newPassword) {
+        message.textContent = "Enter the OTP and your new password.";
+        return;
+    }
+
+    if (newPassword.length < 8) {
+        message.textContent = "Password must contain at least 8 characters.";
+        return;
+    }
+
+    message.textContent = "Verifying OTP...";
+
+    try {
+        const response = await fetch(`${API_URL}/reset-password`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                student_id: studentId,
+                request_id: resetRequestId,
+                otp: otp,
+                new_password: newPassword
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Password reset failed.");
+        }
+
+        message.textContent = data.message;
+        document.getElementById("otpPanel").style.display = "none";
+        document.getElementById("resetOTP").value = "";
+        document.getElementById("newPassword").value = "";
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
 
 </script>
 

@@ -1,7 +1,21 @@
 import uuid
-from sqlalchemy import Column, String
+from sqlalchemy import Column, String, Integer
 from database import Base
 
+
+import smtplib
+import hmac
+import uuid
+
+from email.message import EmailMessage
+from models import PasswordResetOTP
+from models import (
+    User,
+    Student,
+    Session as MeetingSession,
+    Attendance,
+    PasswordResetOTP
+)
 
 class User(Base):
     __tablename__ = "users"
@@ -56,3 +70,18 @@ class Attendance(Base):
     date = Column(String)
     time = Column(String)
     status = Column(String)
+
+
+
+
+
+class PasswordResetOTP(Base):
+    __tablename__ = "password_reset_otps"
+
+    request_id = Column(String, primary_key=True)
+    student_id = Column(String, nullable=False)
+    otp_hash = Column(String, nullable=False)
+    expires_at = Column(String, nullable=False)
+    attempts = Column(Integer, default=0)
+    used = Column(String, default="NO")
+    created_at = Column(String, nullable=False)

@@ -16,13 +16,14 @@ from openpyxl.utils import get_column_letter
 
 from database import get_db
 from models import User, Student, Session as MeetingSession, Attendance
-from datetime import datetime
+
 import qrcode
 import secrets
 import hashlib
 import re
 
-from datetime import datetime
+
+from datetime import datetime, timedelta
 
 
 # =========================================================
@@ -49,6 +50,11 @@ load_dotenv(BASE_DIR / ".env")
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+SMTP_EMAIL = os.getenv("SMTP_EMAIL")
+SMTP_APP_PASSWORD = os.getenv("SMTP_APP_PASSWORD")
+SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+RESET_OTP_SECRET = os.getenv("RESET_OTP_SECRET")
 
 supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
@@ -75,6 +81,43 @@ def hash_password(password: str):
 
 def verify_password(password: str, password_hash: str):
     return hash_password(password) == password_hash
+
+
+def generate_reset_otp():
+    return f"{secrets.randbelow(1000000):06d}"
+
+
+def hash_reset_otp(request_id: str, otp: str):
+    message = f"{request_id}:{otp}".encode()
+    return hmac.new(
+        RESET_OTP_SECRET.encode(),
+        message,
+        hashlib.sha256
+    ).hexdigest()
+
+
+def send_reset_email(receiver_email: str, otp: str):
+    if not SMTP_EMAIL or not SMTP_APP_PASSWORD or not RESET_OTP_SECRET:
+        raise RuntimeError("Email settings are incomplete.")
+
+    message = EmailMessage()
+    message["Subject"] = "CIS Attendance - Password Reset OTP"
+    message["From"] = SMTP_EMAIL
+    message["To"] = receiver_email
+
+    message.set_content(
+        f"""Your password reset verification code is: {otp}
+
+This code expires in 10 minutes.
+
+If you did not request this, please ignore this email.
+"""
+    )
+
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+        server.starttls()
+        server.login(SMTP_EMAIL, SMTP_APP_PASSWORD)
+        server.send_message(message)
 
 
 # =========================================================
@@ -232,7 +275,15 @@ class AttendanceRequest(BaseModel):
     session_id: str
     qr_token: str
 
+class ForgotPasswordRequest(BaseModel):
+    student_id: str
 
+
+class ResetPasswordRequest(BaseModel):
+    student_id: str
+    request_id: str
+    otp: str
+    new_password: str
 # =========================================================
 # ACTIVE LOGIN TOKENS
 # =========================================================
@@ -351,6 +402,185 @@ def logout(
 
     return {"message": "Logged out successfully"}
 
+
+
+
+# =========================================================
+# FORGOT PASSWORD - REQUEST OTP
+# =========================================================
+
+@app.post("/forgot-password")
+def forgot_password(
+    data: ForgotPasswordRequest,
+    db: DbSession = Depends(get_db)
+):
+    student_id = data.student_id.strip().upper()
+
+    # Generic response prevents revealing whether an ID exists.
+    generic_message = (
+        "If the account exists, a verification code will be sent "
+        "to its registered email."
+    )
+
+    student = (
+        db.query(Student)
+        .filter(Student.student_id == student_id)
+        .first()
+    )
+
+    if not student or not student.email:
+        return {"message": generic_message, "request_id": str(uuid.uuid4())}
+
+    user = find_user(db, student_id)
+
+    if not user or user.role != "STUDENT" or user.active != "YES":
+        return {"message": generic_message, "request_id": str(uuid.uuid4())}
+
+    now = datetime.now()
+
+    # Limit repeated email requests to one per 60 seconds.
+    latest = (
+        db.query(PasswordResetOTP)
+        .filter(PasswordResetOTP.student_id == student_id)
+        .order_by(PasswordResetOTP.created_at.desc())
+        .first()
+    )
+
+    if latest and latest.used == "NO":
+        try:
+            last_time = datetime.fromisoformat(latest.created_at)
+            if (now - last_time).total_seconds() < 60:
+                return {
+                    "message": generic_message,
+                    "request_id": latest.request_id
+                }
+        except ValueError:
+            pass
+
+    # Invalidate previous unused codes.
+    db.query(PasswordResetOTP).filter(
+        PasswordResetOTP.student_id == student_id,
+        PasswordResetOTP.used == "NO"
+    ).update({"used": "YES"})
+
+    request_id = str(uuid.uuid4())
+    otp = generate_reset_otp()
+
+    record = PasswordResetOTP(
+        request_id=request_id,
+        student_id=student_id,
+        otp_hash=hash_reset_otp(request_id, otp),
+        expires_at=(now + timedelta(minutes=10)).isoformat(),
+        attempts=0,
+        used="NO",
+        created_at=now.isoformat()
+    )
+
+    try:
+        db.add(record)
+        db.commit()
+        send_reset_email(student.email, otp)
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not send verification email. Please try again later."
+        )
+
+    return {
+        "message": generic_message,
+        "request_id": request_id
+    }
+
+
+# =========================================================
+# RESET PASSWORD - VERIFY OTP
+# =========================================================
+
+@app.post("/reset-password")
+def reset_password(
+    data: ResetPasswordRequest,
+    db: DbSession = Depends(get_db)
+):
+    student_id = data.student_id.strip().upper()
+
+    if len(data.new_password) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must contain at least 8 characters."
+        )
+
+    record = (
+        db.query(PasswordResetOTP)
+        .filter(
+            PasswordResetOTP.request_id == data.request_id,
+            PasswordResetOTP.student_id == student_id
+        )
+        .first()
+    )
+
+    if not record or record.used != "NO":
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or expired verification code."
+        )
+
+    if record.attempts >= 5:
+        record.used = "YES"
+        db.commit()
+        raise HTTPException(
+            status_code=400,
+            detail="Too many incorrect attempts. Request a new code."
+        )
+
+    if datetime.now() > datetime.fromisoformat(record.expires_at):
+        record.used = "YES"
+        db.commit()
+        raise HTTPException(
+            status_code=400,
+            detail="Verification code expired. Request a new code."
+        )
+
+    expected_hash = hash_reset_otp(record.request_id, data.otp.strip())
+
+    if not hmac.compare_digest(record.otp_hash, expected_hash):
+        record.attempts += 1
+        if record.attempts >= 5:
+            record.used = "YES"
+        db.commit()
+        raise HTTPException(
+            status_code=400,
+            detail="Incorrect verification code."
+        )
+
+    user = find_user(db, student_id)
+    student = (
+        db.query(Student)
+        .filter(Student.student_id == student_id)
+        .first()
+    )
+
+    if not user or not student or user.role != "STUDENT":
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to reset this account."
+        )
+
+    new_hash = hash_password(data.new_password)
+
+    try:
+        user.password_hash = new_hash
+        student.password_hash = new_hash
+        record.used = "YES"
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Could not reset password. Please try again."
+        )
+
+    return {"message": "Password reset successfully. You can now log in."}
 
 # =========================================================
 # REGISTER STUDENT - HEAD ONLY
