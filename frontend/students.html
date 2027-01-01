@@ -171,6 +171,36 @@
                 width: 100%;
             }
         }
+
+
+
+        .student-toolbar {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+            gap: 12px;
+            margin-bottom: 24px;
+            align-items: center;
+        }
+
+        .student-toolbar input,
+        .student-toolbar select {
+            width: 100%;
+            min-width: 0;
+            margin: 0;
+            background: white;
+        }
+
+        @media (max-width: 850px) {
+            .student-toolbar {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 480px) {
+            .student-toolbar {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 
@@ -206,6 +236,7 @@
             <p>View student details and access their QR codes.</p>
         </div>
 
+
         <div class="student-summary">
 
             <div class="student-count">
@@ -213,182 +244,355 @@
                 <strong id="count">0</strong>
             </div>
 
+            <div class="student-count">
+                <span>Currently Displayed</span>
+                <strong id="filteredCount">0</strong>
+            </div>
+
+            <button class="btn" id="exportStudentsBtn">
+                Download Excel
+            </button>
+
+            <button class="btn" id="refreshStudentsBtn">
+                Refresh
+            </button>
+
+        </div>
+
+        <div class="student-toolbar">
+
             <div class="search-box">
-                <input type="search" id="studentSearch" placeholder="Search by name, student ID or email..."
+                <input type="search" id="studentSearch" placeholder="Search name, ID, roll number, email..."
                     aria-label="Search registered students">
             </div>
 
+            <select id="sortStudents">
+                <option value="newest">Newest Registered</option>
+                <option value="oldest">Oldest Registered</option>
+                <option value="name-asc">Name A–Z</option>
+                <option value="name-desc">Name Z–A</option>
+                <option value="id-asc">Student ID: Low to High</option>
+                <option value="id-desc">Student ID: High to Low</option>
+            </select>
+
+            <select id="filterYear">
+                <option value="">All Academic Years</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+            </select>
+
+            <input type="search" id="filterBranch" placeholder="Filter by branch">
+
+            <select id="filterCommittee">
+                <option value="">All Committee Positions</option>
+                <option value="Role 1">Role 1</option>
+                <option value="Role 2">Role 2</option>
+                <option value="Role 3">Role 3</option>
+            </select>
+
+            <button class="btn" id="clearFiltersBtn">
+                Clear Filters
+            </button>
+
         </div>
+
 
         <div id="studentList" class="students-grid">
             <div class="empty-state">Loading students...</div>
         </div>
 
-        
+
 
     </main>
 
-    <script>
-        const API_URL = "http://127.0.0.1:8000";
+    
+<script>
+    const API_URL = "http://127.0.0.1:8000";
 
-        let allStudents = [];
+    let allStudents = [];
 
-        function displayStudents(students) {
-            const list = document.getElementById("studentList");
+    // DISPLAY STUDENT CARDS
+    function displayStudents(students) {
+        const list = document.getElementById("studentList");
+        list.innerHTML = "";
 
-            list.innerHTML = "";
-
-            if (students.length === 0) {
-                list.innerHTML = `
-            <div class="empty-state">
-                No students found.
-            </div>
-        `;
-                return;
-            }
-
-            students.forEach(function (student) {
-
-                const card = document.createElement("div");
-                card.className = "student-card";
-
-                const avatar = document.createElement("div");
-                avatar.className = "student-avatar";
-
-                const nameText = student.name || "Unknown";
-                avatar.textContent = nameText
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map(part => part.charAt(0).toUpperCase())
-                    .join("");
-
-                const details = document.createElement("div");
-                details.className = "student-info";
-
-                const name = document.createElement("h3");
-                name.textContent = nameText;
-
-                const studentId = document.createElement("p");
-                studentId.textContent =
-                    "Student ID: " + (student.student_id || "-");
-
-                const email = document.createElement("p");
-                email.textContent =
-                    student.email || "No email available";
-
-                details.appendChild(name);
-                details.appendChild(studentId);
-                details.appendChild(email);
-
-                const qr = document.createElement("button");
-                qr.className = "btn";
-                qr.textContent = "View QR";
-
-                qr.addEventListener("click", async function () {
-
-                    const newTab = window.open("about:blank", "_blank");
-
-                    if (!newTab) {
-                        alert("Please allow pop-ups to view QR codes.");
-                        return;
-                    }
-
-                    try {
-                        const response = await fetch(
-                            API_URL + "/qr/" +
-                            encodeURIComponent(student.student_id),
-                            {
-                                headers: {
-                                    "Authorization": "Bearer " +
-                                        sessionStorage.getItem("authToken")
-                                }
-                            }
-                        );
-
-                        if (!response.ok) {
-                            throw new Error("Could not load QR code.");
-                        }
-
-                        const imageBlob = await response.blob();
-                        const imageUrl = URL.createObjectURL(imageBlob);
-
-                        newTab.location.href = imageUrl;
-
-                    } catch (error) {
-                        newTab.close();
-                        alert(error.message);
-                    }
-                });
-
-                card.appendChild(avatar);
-                card.appendChild(details);
-                card.appendChild(qr);
-
-                list.appendChild(card);
-            });
+        if (students.length === 0) {
+            list.innerHTML = `
+                <div class="empty-state">No students found.</div>
+            `;
+            return;
         }
 
-        async function loadStudents() {
+        students.forEach(student => {
+            const card = document.createElement("div");
+            card.className = "student-card";
 
-            const list = document.getElementById("studentList");
-            const count = document.getElementById("count");
+            const avatar = document.createElement("div");
+            avatar.className = "student-avatar";
 
-            try {
+            const nameText = student.name || "Unknown";
 
-                const response = await fetch(API_URL + "/students", {
-                    headers: {
-                        "Authorization": "Bearer " +
-                            sessionStorage.getItem("authToken")
-                    }
-                });
+            avatar.textContent = nameText.trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(part => part.charAt(0).toUpperCase())
+                .join("");
 
-                if (!response.ok) {
-                    throw new Error("API error: " + response.status);
+            const details = document.createElement("div");
+            details.className = "student-info";
+
+            const name = document.createElement("h3");
+            name.textContent = nameText;
+
+            const studentId = document.createElement("p");
+            studentId.textContent = "Student ID: " + (student.student_id || "-");
+
+            const email = document.createElement("p");
+            email.textContent = student.email || "No email available";
+
+            const year = document.createElement("p");
+            year.textContent = "Academic Year: " + (student.academic_year || "-");
+
+            const committee = document.createElement("p");
+            committee.textContent = "Committee: " + (student.committee_role || "-");
+
+            details.append(name, studentId, email, year, committee);
+
+            const qr = document.createElement("button");
+            qr.className = "btn";
+            qr.textContent = "View QR";
+
+            qr.addEventListener("click", async function () {
+                const newTab = window.open("about:blank", "_blank");
+
+                if (!newTab) {
+                    alert("Please allow pop-ups to view QR codes.");
+                    return;
                 }
 
-                const students = await response.json();
-
-                allStudents = students;
-
-                count.textContent = students.length;
-
-                displayStudents(allStudents);
-
-            } catch (error) {
-
-                console.error("Student loading error:", error);
-
-                list.innerHTML = `
-            <div class="empty-state">
-                Cannot load students. Please check your login and backend.
-            </div>
-        `;
-            }
-        }
-
-        document.getElementById("studentSearch").addEventListener(
-            "input",
-            function () {
-
-                const search = this.value.toLowerCase().trim();
-
-                const filteredStudents = allStudents.filter(student => {
-
-                    return (
-                        (student.name || "").toLowerCase().includes(search) ||
-                        (student.student_id || "").toLowerCase().includes(search) ||
-                        (student.email || "").toLowerCase().includes(search)
+                try {
+                    const response = await fetch(
+                        API_URL + "/qr/" + encodeURIComponent(student.student_id),
+                        {
+                            headers: {
+                                "Authorization": "Bearer " +
+                                    sessionStorage.getItem("authToken")
+                            }
+                        }
                     );
 
-                });
+                    if (!response.ok) {
+                        throw new Error("Could not load QR code.");
+                    }
 
-                displayStudents(filteredStudents);
+                    const imageBlob = await response.blob();
+                    const imageUrl = URL.createObjectURL(imageBlob);
+                    newTab.location.href = imageUrl;
+
+                } catch (error) {
+                    newTab.close();
+                    alert(error.message);
+                }
+            });
+
+            card.append(avatar, details, qr);
+            list.appendChild(card);
+        });
+    }
+
+    // SEARCH, FILTER AND SORT
+    function applyStudentFilters() {
+        const search = document.getElementById("studentSearch").value.toLowerCase().trim();
+        const sort = document.getElementById("sortStudents").value;
+        const year = document.getElementById("filterYear").value;
+        const branch = document.getElementById("filterBranch").value.toLowerCase().trim();
+        const committee = document.getElementById("filterCommittee").value;
+
+        let filtered = allStudents.filter(student => {
+            const searchableText = [
+                student.name,
+                student.student_id,
+                student.roll_no,
+                student.section,
+                student.branch,
+                student.email,
+                student.academic_year,
+                student.committee_role
+            ].join(" ").toLowerCase();
+
+            return searchableText.includes(search)
+                && (!year || student.academic_year === year)
+                && (!branch || (student.branch || "").toLowerCase().includes(branch))
+                && (!committee || student.committee_role === committee);
+        });
+
+        filtered.sort((a, b) => {
+            switch (sort) {
+                case "oldest":
+                    return (a.registered_date || "").localeCompare(b.registered_date || "");
+
+                case "name-asc":
+                    return (a.name || "").localeCompare(b.name || "");
+
+                case "name-desc":
+                    return (b.name || "").localeCompare(a.name || "");
+
+                case "id-asc":
+                    return (a.student_id || "").localeCompare(
+                        b.student_id || "", undefined, { numeric: true }
+                    );
+
+                case "id-desc":
+                    return (b.student_id || "").localeCompare(
+                        a.student_id || "", undefined, { numeric: true }
+                    );
+
+                default:
+                    return (b.registered_date || "").localeCompare(a.registered_date || "");
             }
-        );
+        });
 
-        loadStudents();
-    </script>
+        document.getElementById("filteredCount").textContent = filtered.length;
+        displayStudents(filtered);
+    }
+
+    // LOAD STUDENTS FROM BACKEND
+    async function loadStudents() {
+        const list = document.getElementById("studentList");
+
+        list.innerHTML = `
+            <div class="empty-state">Loading students...</div>
+        `;
+
+        try {
+            const response = await fetch(API_URL + "/students", {
+                headers: {
+                    "Authorization": "Bearer " +
+                        sessionStorage.getItem("authToken")
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("API error: " + response.status);
+            }
+
+            allStudents = await response.json();
+
+            document.getElementById("count").textContent = allStudents.length;
+
+            // Automatically populate committee positions
+            const committeeSelect = document.getElementById("filterCommittee");
+            const selectedCommittee = committeeSelect.value;
+
+            committeeSelect.innerHTML =
+                '<option value="">All Committee Positions</option>';
+
+            const positions = [...new Set(
+                allStudents
+                    .map(student => student.committee_role)
+                    .filter(Boolean)
+            )].sort();
+
+            positions.forEach(position => {
+                const option = document.createElement("option");
+                option.value = position;
+                option.textContent = position;
+                committeeSelect.appendChild(option);
+            });
+
+            if (positions.includes(selectedCommittee)) {
+                committeeSelect.value = selectedCommittee;
+            }
+
+            applyStudentFilters();
+
+        } catch (error) {
+            console.error("Student loading error:", error);
+
+            list.innerHTML = `
+                <div class="empty-state">
+                    Cannot load students. Please check your login and backend.
+                </div>
+            `;
+        }
+    }
+
+    // CONNECT SEARCH AND FILTERS
+    document.getElementById("studentSearch")
+        .addEventListener("input", applyStudentFilters);
+
+    document.getElementById("sortStudents")
+        .addEventListener("change", applyStudentFilters);
+
+    document.getElementById("filterYear")
+        .addEventListener("change", applyStudentFilters);
+
+    document.getElementById("filterBranch")
+        .addEventListener("input", applyStudentFilters);
+
+    document.getElementById("filterCommittee")
+        .addEventListener("change", applyStudentFilters);
+
+    // CLEAR FILTERS
+    document.getElementById("clearFiltersBtn").addEventListener("click", function () {
+        document.getElementById("studentSearch").value = "";
+        document.getElementById("sortStudents").value = "newest";
+        document.getElementById("filterYear").value = "";
+        document.getElementById("filterBranch").value = "";
+        document.getElementById("filterCommittee").value = "";
+
+        applyStudentFilters();
+    });
+
+    // REFRESH STUDENTS
+    document.getElementById("refreshStudentsBtn")
+        .addEventListener("click", loadStudents);
+
+    // DOWNLOAD EXCEL
+    document.getElementById("exportStudentsBtn").addEventListener("click", async function () {
+        const button = this;
+        button.disabled = true;
+        button.textContent = "Downloading...";
+
+        try {
+            const response = await fetch(API_URL + "/students/export", {
+                headers: {
+                    "Authorization": "Bearer " +
+                        sessionStorage.getItem("authToken")
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Excel download failed: " + response.status);
+            }
+
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "IEEE_CS_Registered_Students.xlsx";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "Download Excel";
+        }
+    });
+
+    // INITIAL LOAD
+    loadStudents();
+</script>
+
 
 </body>
 
