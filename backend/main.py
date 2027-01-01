@@ -1,5 +1,9 @@
 import os
 import io
+import smtplib
+import hmac
+import uuid
+from email.message import EmailMessage
 from supabase import create_client
 from dotenv import load_dotenv
 
@@ -15,7 +19,13 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 
 from database import get_db
-from models import User, Student, Session as MeetingSession, Attendance
+from models import (
+    User,
+    Student,
+    Session as MeetingSession,
+    Attendance,
+    PasswordResetOTP
+)
 
 import qrcode
 import secrets
