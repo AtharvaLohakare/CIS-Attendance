@@ -418,40 +418,46 @@ def logout(
 # =========================================================
 # FORGOT PASSWORD - REQUEST OTP
 # =========================================================
-
 @app.post("/forgot-password")
 def forgot_password(
     data: ForgotPasswordRequest,
     db: DbSession = Depends(get_db)
 ):
-    student_id = data.student_id.strip().upper()
+    user_id = data.student_id.strip().upper()
 
-    # Generic response prevents revealing whether an ID exists.
     generic_message = (
         "If the account exists, a verification code will be sent "
         "to its registered email."
     )
 
-    student = (
-        db.query(Student)
-        .filter(Student.student_id == student_id)
-        .first()
-    )
+    user = find_user(db, user_id)
 
-    if not student or not student.email:
+    if (
+        not user
+        or user.role not in ["STUDENT", "HEAD"]
+        or user.active != "YES"
+        or not user.email
+    ):
         return {"message": generic_message, "request_id": str(uuid.uuid4())}
 
-    user = find_user(db, student_id)
+    if user.role == "STUDENT":
+        student = (
+            db.query(Student)
+            .filter(Student.student_id == user_id)
+            .first()
+        )
+        if not student or not student.email:
+            return {"message": generic_message, "request_id": str(uuid.uuid4())}
 
-    if not user or user.role != "STUDENT" or user.active != "YES":
-        return {"message": generic_message, "request_id": str(uuid.uuid4())}
+        receiver_email = student.email
+    else:
+        receiver_email = user.email
 
     now = datetime.now()
 
-    # Limit repeated email requests to one per 60 seconds.
     latest = (
         db.query(PasswordResetOTP)
-        .filter(PasswordResetOTP.student_id == student_id)
+        .filter(PasswordResetOTP.student_id == user_id)
         .order_by(PasswordResetOTP.created_at.desc())
         .first()
     )
@@ -467,9 +473,8 @@ def forgot_password(
         except ValueError:
             pass
 
-    # Invalidate previous unused codes.
     db.query(PasswordResetOTP).filter(
-        PasswordResetOTP.student_id == student_id,
+        PasswordResetOTP.student_id == user_id,
         PasswordResetOTP.used == "NO"
     ).update({"used": "YES"})
 
@@ -478,7 +483,7 @@ def forgot_password(
 
     record = PasswordResetOTP(
         request_id=request_id,
-        student_id=student_id,
+        student_id=user_id,
         otp_hash=hash_reset_otp(request_id, otp),
         expires_at=(now + timedelta(minutes=10)).isoformat(),
         attempts=0,
@@ -489,7 +494,7 @@ def forgot_password(
     try:
         db.add(record)
         db.commit()
-        send_reset_email(student.email, otp)
+        send_reset_email(receiver_email, otp)
     except Exception:
         db.rollback()
         raise HTTPException(
@@ -506,13 +511,12 @@ def forgot_password(
 # =========================================================
 # RESET PASSWORD - VERIFY OTP
 # =========================================================
-
 @app.post("/reset-password")
 def reset_password(
     data: ResetPasswordRequest,
     db: DbSession = Depends(get_db)
 ):
-    student_id = data.student_id.strip().upper()
+    user_id = data.student_id.strip().upper()
 
     if len(data.new_password) < 8:
         raise HTTPException(
@@ -524,7 +528,7 @@ def reset_password(
         db.query(PasswordResetOTP)
         .filter(
             PasswordResetOTP.request_id == data.request_id,
-            PasswordResetOTP.student_id == student_id
+            PasswordResetOTP.student_id == user_id
         )
         .first()
     )
@@ -563,24 +567,41 @@ def reset_password(
             detail="Incorrect verification code."
         )
 
-    user = find_user(db, student_id)
-    student = (
-        db.query(Student)
-        .filter(Student.student_id == student_id)
-        .first()
-    )
+    user = find_user(db, user_id)
 
-    if not user or not student or user.role != "STUDENT":
+    if (
+        not user
+        or user.role not in ["STUDENT", "HEAD"]
+        or user.active != "YES"
+    ):
         raise HTTPException(
             status_code=400,
             detail="Unable to reset this account."
         )
 
+    student = None
+
+    if user.role == "STUDENT":
+        student = (
+            db.query(Student)
+            .filter(Student.student_id == user_id)
+            .first()
+        )
+
+        if not student:
+            raise HTTPException(
+                status_code=400,
+                detail="Unable to reset this account."
+            )
+
     new_hash = hash_password(data.new_password)
 
     try:
         user.password_hash = new_hash
-        student.password_hash = new_hash
+
+        if student:
+            student.password_hash = new_hash
+
         record.used = "YES"
         db.commit()
 
@@ -594,13 +615,15 @@ def reset_password(
     tokens_to_remove = [
         token
         for token, active_user in ACTIVE_TOKENS.items()
-        if str(active_user["user_id"]) == str(student_id)
+        if str(active_user["user_id"]) == user_id
     ]
 
     for token in tokens_to_remove:
         ACTIVE_TOKENS.pop(token, None)
-    return {"message": "Password reset successfully. You can now log in."}
 
+    return {
+        "message": "Password reset successfully. You can now log in."
+    }
 # =========================================================
 # REGISTER STUDENT - HEAD ONLY
 # =========================================================

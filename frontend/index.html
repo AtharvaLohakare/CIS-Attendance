@@ -128,7 +128,7 @@
     <input
         type="text"
         id="resetStudentId"
-        placeholder="IEEE CS Student ID"
+        placeholder="Student ID / Head User ID"
     >
 
     <button onclick="requestResetOTP()" style="width:100%;">
@@ -314,7 +314,7 @@ async function requestResetOTP() {
     const message = document.getElementById("resetMessage");
 
     if (!studentId) {
-        message.textContent = "Enter your IEEE CS Student ID.";
+        message.textContent = "Enter your Student ID or Head User ID.";
         return;
     }
 
