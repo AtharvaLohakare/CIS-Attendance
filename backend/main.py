@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Header, Response, Depends
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from pathlib import Path
 from sqlalchemy.orm import Session as DbSession
@@ -513,6 +513,100 @@ def get_students(
         for student in students
     ]
 
+
+
+
+
+
+
+
+# =========================================================
+# DOWNLOAD ALL REGISTERED STUDENTS - HEAD ONLY
+# =========================================================
+
+@app.get("/students/export")
+def export_students(
+    authorization: str | None = Header(None),
+    db: DbSession = Depends(get_db)
+):
+    current_user = get_current_user(authorization)
+
+    if current_user["role"] != "HEAD":
+        raise HTTPException(
+            status_code=403,
+            detail="Only Head can export student records"
+        )
+
+    students = (
+        db.query(Student)
+        .order_by(Student.student_id.asc())
+        .all()
+    )
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Registered Students"
+
+    headers = [
+        "Sr. No.",
+        "IEEE CS Student ID",
+        "Name",
+        "College Roll Number",
+        "Section",
+        "Branch",
+        "Email",
+        "Academic Year",
+        "Committee Position",
+        "Registration Date"
+    ]
+
+    sheet.append(headers)
+
+    for cell in sheet[1]:
+        cell.font = cell.font.copy(bold=True)
+
+    for index, student in enumerate(students, start=1):
+        sheet.append([
+            index,
+            student.student_id or "",
+            student.name or "",
+            student.roll_no or "",
+            student.section or "",
+            student.branch or "",
+            student.email or "",
+            student.academic_year or "",
+            student.committee_role or "",
+            student.registered_date or ""
+        ])
+
+    save_session_excel(workbook, io.BytesIO()) if False else None
+
+    for column_cells in sheet.columns:
+        max_length = max(
+            len(str(cell.value or ""))
+            for cell in column_cells
+        )
+        column_letter = get_column_letter(
+            column_cells[0].column
+        )
+        sheet.column_dimensions[column_letter].width = min(
+            max(max_length + 3, 14),
+            35
+        )
+
+    output = io.BytesIO()
+    workbook.save(output)
+    workbook.close()
+    output.seek(0)
+
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition":
+                'attachment; filename="IEEE_CS_Registered_Students.xlsx"'
+        }
+    )
 
 # =========================================================
 # GET QR
