@@ -244,29 +244,29 @@
 
                 /* Load QR using authentication */
 
-const qrResponse = await fetch(
-    `${API_URL}/qr/${encodeURIComponent(data.student_id)}`,
-    {
-        headers: {
-            "Authorization": `Bearer ${token}`
-        }
-    }
-);
+                const qrResponse = await fetch(
+                    `${API_URL}/qr/${encodeURIComponent(data.student_id)}`,
+                    {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    }
+                );
 
-if (!qrResponse.ok) {
-    throw new Error("Student registered, but QR could not be loaded.");
-}
+                if (!qrResponse.ok) {
+                    throw new Error("Student registered, but QR could not be loaded.");
+                }
 
-const qrBlob = await qrResponse.blob();
-const qrObjectUrl = URL.createObjectURL(qrBlob);
+                const qrBlob = await qrResponse.blob();
+                const qrObjectUrl = URL.createObjectURL(qrBlob);
 
-/* Show QR */
+                /* Show QR */
 
-document.getElementById("qrImage").src = qrObjectUrl;
+                document.getElementById("qrImage").src = qrObjectUrl;
 
-const downloadLink = document.getElementById("downloadQR");
-downloadLink.href = qrObjectUrl;
-downloadLink.download = `${data.student_id}.png`;
+                const downloadLink = document.getElementById("downloadQR");
+                downloadLink.href = qrObjectUrl;
+                downloadLink.download = `${data.student_id}.png`;
 
 
                 /* Student information */
@@ -293,7 +293,7 @@ downloadLink.download = `${data.student_id}.png`;
 
             <br>
 
-            <strong>Attendance ID:</strong>
+            <strong>IEEE CS Student ID:</strong>
 ${data.student_id}
 
 <br>

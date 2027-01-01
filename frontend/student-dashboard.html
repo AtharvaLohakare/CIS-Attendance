@@ -757,6 +757,21 @@ fetch("navbar.html")
 
 
                 <div class="profile-row">
+    <span class="profile-label">Academic Year</span>
+    <span class="profile-value">
+        ${escapeHtml(student.academic_year)}
+    </span>
+</div>
+
+<div class="profile-row">
+    <span class="profile-label">Committee Position</span>
+    <span class="profile-value">
+        ${escapeHtml(student.committee_role)}
+    </span>
+</div>
+
+
+                <div class="profile-row">
 
                     <span class="profile-label">
                         Email
