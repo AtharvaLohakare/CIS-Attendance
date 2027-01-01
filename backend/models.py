@@ -3,19 +3,10 @@ from sqlalchemy import Column, String, Integer
 from database import Base
 
 
-import smtplib
-import hmac
-import uuid
 
 from email.message import EmailMessage
-from models import PasswordResetOTP
-from models import (
-    User,
-    Student,
-    Session as MeetingSession,
-    Attendance,
-    PasswordResetOTP
-)
+
+
 
 class User(Base):
     __tablename__ = "users"
