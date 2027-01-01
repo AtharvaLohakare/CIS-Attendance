@@ -583,6 +583,7 @@ def reset_password(
         student.password_hash = new_hash
         record.used = "YES"
         db.commit()
+
     except Exception:
         db.rollback()
         raise HTTPException(
@@ -590,6 +591,14 @@ def reset_password(
             detail="Could not reset password. Please try again."
         )
 
+    tokens_to_remove = [
+        token
+        for token, active_user in ACTIVE_TOKENS.items()
+        if str(active_user["user_id"]) == str(student_id)
+    ]
+
+    for token in tokens_to_remove:
+        ACTIVE_TOKENS.pop(token, None)
     return {"message": "Password reset successfully. You can now log in."}
 
 # =========================================================
