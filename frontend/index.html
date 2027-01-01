@@ -309,37 +309,82 @@ function showForgotPassword() {
     document.getElementById("resetMessage").innerHTML = "";
 }
 
+
 async function requestResetOTP() {
-    const studentId = document.getElementById("resetStudentId").value.trim();
-    const message = document.getElementById("resetMessage");
+    const studentId =
+        document.getElementById("resetStudentId").value.trim();
+
+    const message =
+        document.getElementById("resetMessage");
+
+    const button =
+        document.querySelector("#forgotPanel button");
 
     if (!studentId) {
-        message.textContent = "Enter your Student ID or Head User ID.";
+        message.textContent =
+            "Enter your Student ID or Head User ID.";
         return;
     }
 
-    message.textContent = "Sending verification code...";
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        90000
+    );
+
+    button.disabled = true;
+    button.textContent = "Sending OTP...";
+
+    message.textContent =
+        "Connecting to server. Please wait...";
 
     try {
-        const response = await fetch(`${API_URL}/forgot-password`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ student_id: studentId })
-        });
+        const response = await fetch(
+            `${API_URL}/forgot-password`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    student_id: studentId
+                }),
+                signal: controller.signal
+            }
+        );
 
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.detail || "Could not send OTP.");
+            throw new Error(
+                data.detail || "Could not send OTP."
+            );
         }
 
         resetRequestId = data.request_id;
-        document.getElementById("otpPanel").style.display = "block";
-        message.textContent = "If your account exists, an OTP has been sent to your registered email. Check your inbox and spam folder.";
+
+        document.getElementById("otpPanel").style.display =
+            "block";
+
+        message.textContent =
+            "If your account exists, a verification code has been sent to your registered email. Check your inbox and spam folder.";
+
     } catch (error) {
-        message.textContent = error.message;
+        if (error.name === "AbortError") {
+            message.textContent =
+                "Server took too long to respond. Please try again.";
+        } else {
+            message.textContent = error.message;
+        }
+
+    } finally {
+        clearTimeout(timeout);
+        button.disabled = false;
+        button.textContent = "Send OTP";
     }
 }
+
 
 async function submitPasswordReset() {
     const studentId = document.getElementById("resetStudentId").value.trim();
