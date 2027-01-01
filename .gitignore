@@ -16,3 +16,5 @@ backend/qr_codes/*
 
 
 backend/.env
+
+backend/student_login_details.csv
