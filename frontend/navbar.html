@@ -183,7 +183,7 @@
     }
 }
 </style>
-
+<script src="config.js"></script>
 <script>
 (function () {
     const linksContainer = document.getElementById("navLinks");
@@ -242,7 +242,7 @@
         logoutButton.textContent = "Logging out...";
 
         try {
-            await fetch("http://127.0.0.1:8000/logout", {
+            await fetch(`${API_URL}/logout`, {
                 method: "POST",
                 headers: {
                     "Authorization": "Bearer " + token
