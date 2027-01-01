@@ -223,18 +223,34 @@
         }
 
         .table-container {
-            width: 100%;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
 
-            overflow-x: auto;
-        }
+.attendance-card .table-container table {
+    display: table;
+    width: 100%;
+    min-width: 650px;
+    max-width: none;
+    overflow: visible;
+    border-collapse: collapse;
+    table-layout: auto;
+}
 
-        table {
-            width: 100%;
+.attendance-card .table-container th,
+.attendance-card .table-container td {
+    padding: 13px 15px;
+    text-align: left;
+    white-space: nowrap;
+}
 
-            border-collapse: collapse;
-
-            min-width: 750px;
-        }
+.attendance-card .table-container .empty-message {
+    text-align: center;
+    padding: 30px;
+    white-space: normal;
+}
 
         th,
         td {
@@ -557,7 +573,7 @@ fetch("navbar.html")
 
       
 
-
+// hi
         // =====================================================
         // AUTH
         // =====================================================
