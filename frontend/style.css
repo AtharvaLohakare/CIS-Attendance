@@ -400,3 +400,329 @@ a {
     }
 }
 
+
+
+
+/* =====================================
+   GLOBAL RESPONSIVE IMPROVEMENTS
+===================================== */
+
+html {
+    width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+img,
+video,
+canvas,
+iframe {
+    max-width: 100%;
+}
+
+.container {
+    min-width: 0;
+}
+
+.card,
+.stat,
+.qr-result,
+.scanner {
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+input,
+select,
+textarea,
+button {
+    max-width: 100%;
+}
+
+table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* QR scanner sizing */
+#reader {
+    width: 100% !important;
+    max-width: 420px !important;
+    margin: 16px auto !important;
+}
+
+#reader video {
+    max-width: 100% !important;
+    height: auto !important;
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+    .container {
+        width: 94%;
+        margin: 20px auto;
+    }
+
+    .card {
+        padding: 20px;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .navbar {
+        width: 100%;
+        gap: 14px;
+    }
+
+    #reader {
+        max-width: 340px !important;
+    }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+    .container {
+        width: 94%;
+        margin: 14px auto;
+    }
+
+    .card {
+        padding: 16px;
+        margin: 14px 0;
+        border-radius: 14px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    .stats {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    button,
+    .btn {
+        max-width: 100%;
+        padding: 11px 15px;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    .qr-result {
+        padding: 16px;
+    }
+
+    .qr-result img {
+        width: 210px;
+        height: 210px;
+    }
+
+    #reader {
+        max-width: 280px !important;
+    }
+
+    th,
+    td {
+        padding: 10px;
+        font-size: 12px;
+    }
+}
+
+
+/* HEAD DASHBOARD RESPONSIVE */
+
+.attendance-row,
+.student-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.attendance-row > div,
+.student-row > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.attendance-row button,
+.student-row button {
+    margin: 4px !important;
+}
+
+#sessions,
+#creatorsList,
+#selectedAttendance {
+    width: 100%;
+    min-width: 0;
+}
+
+#selectedAttendance {
+    overflow-x: auto;
+}
+
+#selectedAttendance table {
+    min-width: 650px;
+}
+
+@media (max-width: 600px) {
+    .attendance-row,
+    .student-row {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .attendance-row button,
+    .student-row button {
+        width: 100%;
+        margin: 4px 0 !important;
+    }
+
+    #selectedAttendance th,
+    #selectedAttendance td {
+        white-space: nowrap;
+    }
+
+    #eventName,
+    #creatorId,
+    #creatorName,
+    #creatorEmail,
+    #creatorPassword {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+
+
+/* SCANNER MOBILE IMPROVEMENTS */
+
+#reader {
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+#reader__scan_region {
+    width: 100% !important;
+}
+
+#reader__dashboard {
+    width: 100% !important;
+    padding: 8px !important;
+    box-sizing: border-box;
+}
+
+#reader__dashboard_section_csr button,
+#reader__dashboard_section_swaplink {
+    max-width: 100%;
+    margin: 6px auto;
+}
+
+@media (max-width: 480px) {
+    #reader {
+        max-width: 280px !important;
+    }
+
+    #reader video {
+        object-fit: cover;
+    }
+
+    #result {
+        overflow-wrap: anywhere;
+    }
+}
+
+
+
+
+
+
+/* STUDENT DASHBOARD RESPONSIVE IMPROVEMENTS */
+
+.grid,
+.card,
+.profile-row,
+.attendance-summary {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.profile-value {
+    overflow-wrap: anywhere;
+}
+
+.qr-container {
+    width: 100%;
+    overflow: hidden;
+}
+
+#studentQR {
+    max-width: 100%;
+    height: auto;
+    box-sizing: border-box;
+}
+
+.table-container {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 480px) {
+    .container {
+        width: 94%;
+        margin: 18px auto;
+    }
+
+    .welcome h1 {
+        font-size: 25px;
+    }
+
+    .grid {
+        gap: 14px;
+    }
+
+    .card {
+        padding: 16px;
+    }
+
+    .attendance-summary {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .summary-box {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    #studentQR {
+        width: 200px;
+        height: 200px;
+    }
+
+    table {
+        min-width: 600px;
+    }
+}
