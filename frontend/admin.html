@@ -6,6 +6,65 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register Student</title>
     <link rel="stylesheet" href="style.css">
+
+    <style>
+/* REGISTER STUDENT RESPONSIVE */
+
+.container,
+.card,
+.qr-result {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.card input,
+.card select {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#qrResult {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+#qrImage {
+    max-width: 100%;
+    height: auto;
+}
+
+@media (max-width: 600px) {
+    .container {
+        width: 94%;
+        margin: 18px auto;
+    }
+
+    .card {
+        padding: 18px;
+    }
+
+    .card h1 {
+        font-size: 25px;
+    }
+
+    #registerBtn,
+    #downloadQR {
+        width: 100%;
+        box-sizing: border-box;
+        text-align: center;
+    }
+
+    #qrResult {
+        padding: 16px;
+        margin-top: 16px;
+    }
+
+    #qrImage {
+        width: 210px;
+    }
+}
+</style>
 </head>
 
 <body>

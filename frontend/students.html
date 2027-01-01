@@ -201,6 +201,73 @@
                 grid-template-columns: 1fr;
             }
         }
+
+
+        /* REGISTERED STUDENTS - MOBILE IMPROVEMENTS */
+
+.students-page,
+.student-summary,
+.student-toolbar,
+.student-card {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.student-count {
+    box-sizing: border-box;
+}
+
+.student-summary > button {
+    min-height: 44px;
+}
+
+.student-toolbar input,
+.student-toolbar select {
+    box-sizing: border-box;
+    max-width: 100%;
+}
+
+.student-card {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .students-page {
+        width: 94%;
+        margin: 18px auto;
+    }
+
+    .page-heading h1 {
+        font-size: 24px;
+    }
+
+    .student-summary {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .student-count,
+    .student-summary > button {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .student-card {
+        padding: 15px;
+        gap: 10px;
+    }
+
+    .student-avatar {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+    }
+
+    .student-card .btn {
+        min-height: 42px;
+    }
+}
     </style>
 </head>
 

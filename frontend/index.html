@@ -9,6 +9,57 @@
     <title>IEEE CIS Attendance Login</title>
 
     <link rel="stylesheet" href="style.css">
+    <style>
+/* LOGIN PAGE RESPONSIVE */
+
+.container {
+    width: 92%;
+    max-width: 440px;
+    box-sizing: border-box;
+}
+
+.card {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.card input,
+.card button {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+#forgotPanel,
+#otpPanel,
+#resetMessage,
+#message {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .container {
+        width: 94%;
+        margin: 20px auto;
+    }
+
+    .card {
+        padding: 18px;
+    }
+
+    .card h1 {
+        font-size: 24px;
+    }
+
+    #forgotPanel {
+        margin-top: 16px;
+    }
+
+    #forgotPanel button {
+        min-height: 44px;
+    }
+}
+</style>
 </head>
 
 <body>
