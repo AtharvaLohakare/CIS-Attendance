@@ -47,7 +47,7 @@
                 Head can register students and create their permanent QR.
             </p>
 
-            <input id="studentId" placeholder="Attendance ID / Student ID">
+
 
             <input id="name" placeholder="Student Name">
 
@@ -134,8 +134,7 @@
 
         async function registerStudent() {
 
-            const studentId =
-                document.getElementById("studentId").value.trim();
+
 
             const name =
                 document.getElementById("name").value.trim();
@@ -169,12 +168,13 @@
             /* Validation */
 
             if (
-                !studentId ||
                 !name ||
                 !rollNo ||
                 !section ||
                 !branch ||
                 !email ||
+                !academicYear ||
+                !committeeRole ||
                 !password
             ) {
 
@@ -295,13 +295,15 @@
 
                 /* Clear form */
 
-                document.getElementById("studentId").value = "";
+
                 document.getElementById("name").value = "";
                 document.getElementById("rollNo").value = "";
                 document.getElementById("section").value = "";
                 document.getElementById("branch").value = "";
                 document.getElementById("email").value = "";
                 document.getElementById("password").value = "";
+                document.getElementById("academicYear").value = "";
+                document.getElementById("committeeRole").value = "";
 
 
             } catch (error) {
